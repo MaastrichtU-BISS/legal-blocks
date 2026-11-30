@@ -33,3 +33,6 @@ node_modules/
 
 # Hallmark design runs: screenshots, lint records, the run log
 .hallmark/
+
+# TypeScript's incremental build records, written by `npm run type-check`.
+*.tsbuildinfo
