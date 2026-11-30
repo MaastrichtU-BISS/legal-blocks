@@ -158,7 +158,7 @@ def test_a_dataset_is_deposited_under_the_persons_own_token_with_where_its_label
     uploaded = {path.rsplit("/", 1)[-1]: body for method, path, _, body in zenodo.calls if path.startswith("/files/")}
     assert uploaded["data.csv"].startswith(b"text,label")
     assert {"DATASET_CARD.md", "datacite.json", "ro-crate-metadata.json", "provenance.json"} <= set(uploaded)
-    assert "task #2, majority vote" in uploaded["provenance.json"].decode()
+    assert "annotation task #2, majority vote" in uploaded["provenance.json"].decode()
 
     registry = client.get("/api/publishing/registry", headers=BOB).get_json()["publications"]
     assert [p["doi"] for p in registry] == ["10.5072/zenodo.7"]

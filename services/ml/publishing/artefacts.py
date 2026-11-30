@@ -29,6 +29,18 @@ def source_of(dataset):
     return None
 
 
+def label_sources(dataset):
+    """Where the labels came from, as fair-publishing's provenance counts them."""
+    source = source_of(dataset)
+    if source is None:
+        where = "uploaded file"
+    elif source.startswith("task"):
+        where = f"annotation {source}"
+    else:
+        where = f"imported with {source}"
+    return {where: dataset.row_count}
+
+
 def check_texts(dataset, limit=CHECK_TEXTS):
     column = dataset.text_column or "text"
     texts = []
@@ -101,14 +113,13 @@ class PlatformArtefacts:
 
     @staticmethod
     def _dataset(dataset):
-        source = source_of(dataset)
         return Artefact(
             kind="dataset",
             id=str(dataset.id),
             title=dataset.name,
             description=f"{dataset.row_count} rows of legal text for {dataset.task_type.replace('_', ' ')}.",
             task_type=dataset.task_type,
-            provenance={"platform": "Legal Blocks", **({"source": source} if source else {})},
+            provenance={"platform": "Legal Blocks", "sources": label_sources(dataset)},
         )
 
     @staticmethod
@@ -124,8 +135,8 @@ class PlatformArtefacts:
             training_dataset={"id": str(dataset.id), "title": dataset.name},
             provenance={
                 "platform": "Legal Blocks",
+                "sources": label_sources(dataset),
                 "model_type": model.model_type,
                 **({"accuracy": metrics["accuracy"]} if isinstance(metrics.get("accuracy"), (int, float)) else {}),
-                **({"labels_from": source_of(dataset)} if source_of(dataset) else {}),
             },
         )
