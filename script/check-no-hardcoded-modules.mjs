@@ -26,6 +26,9 @@ const allowedFile = (rel) => {
   if (rel === "layers/base/app/modules/loaders.ts") return true;
   if (rel.startsWith("layers/base/app/runtime/bindings/")) return true;
   if (rel.startsWith("layers/base/app/sources/")) return true;
+  // A module's own host-side wrapper, mounted only through loaders.ts: naming
+  // its package is the point of it, as with a binding.
+  if (rel.startsWith("layers/base/app/ml/")) return true;
   if (rel.startsWith("apps/platform/dev/")) return true;
   if (rel.startsWith("packages/")) return true;
   return false;
