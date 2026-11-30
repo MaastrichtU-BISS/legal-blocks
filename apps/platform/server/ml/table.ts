@@ -12,6 +12,13 @@ function cell(value: unknown): string {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+/** A table as CSV: a header row, then one line per row, empty where a row has no value. */
+export function csvOf(columns: string[], rows: Record<string, unknown>[]): string {
+  const lines = [columns.map(cell).join(",")];
+  for (const row of rows) lines.push(columns.map((c) => cell(row[c])).join(","));
+  return lines.join("\n") + "\n";
+}
+
 export function documentsToCsv(rows: DocumentRow[]): { csv: string; columns: string[] } {
   const extra: string[] = [];
   for (const row of rows) {
@@ -21,10 +28,6 @@ export function documentsToCsv(rows: DocumentRow[]): { csv: string; columns: str
     }
   }
   const columns = ["text", ...extra];
-  const lines = [columns.map(cell).join(",")];
-  for (const row of rows) {
-    const fields = (row.metadata?.["fields"] ?? {}) as Record<string, unknown>;
-    lines.push([row.full_text, ...extra.map((k) => fields[k])].map(cell).join(","));
-  }
-  return { csv: lines.join("\n") + "\n", columns };
+  const table = rows.map((row) => ({ ...((row.metadata?.["fields"] ?? {}) as Record<string, unknown>), text: row.full_text }));
+  return { csv: csvOf(columns, table), columns };
 }

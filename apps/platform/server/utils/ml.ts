@@ -6,7 +6,7 @@
 
 import { join } from "node:path";
 import type { H3Event } from "h3";
-import { forwardToMl, MlFailure, ML_NOT_RUNNING } from "../ml/forward";
+import { forwardToMl, MlFailure, ML_NOT_RUNNING, type MlResponse } from "../ml/forward";
 import { mlSecret } from "../ml/secret";
 
 /** Where the signing secret lives: its own volume in an export, data/ otherwise. */
@@ -27,18 +27,16 @@ export async function forwardMlOperation(event: H3Event, servicePath: string) {
   });
 }
 
-/**
- * Uploads a table the platform built itself, such as a Documents dataset, as
- * the person asking. The service sees it exactly as it would a file upload.
- */
-export async function uploadToMl(event: H3Event, servicePath: string, form: FormData) {
+/** Sends a form the platform built, as the person asking, and reads the answer itself. */
+export async function postFormToMl<T>(event: H3Event, servicePath: string, form: FormData): Promise<T> {
   const encoded = new Request("http://platform.invalid", { method: "POST", body: form });
-  return callMl(event, servicePath, {
+  const answer = await reachMl(event, servicePath, {
     method: "POST",
     query: "",
     contentType: encoded.headers.get("content-type") ?? undefined,
     body: encoded.body,
   });
+  return readAnswer<T>(event, answer);
 }
 
 /**
@@ -46,7 +44,10 @@ export async function uploadToMl(event: H3Event, servicePath: string, form: Form
  * asking, rather than passing it on to the page.
  */
 export async function readFromMl<T>(event: H3Event, servicePath: string): Promise<T> {
-  const answer = await reachMl(event, servicePath, { method: "GET", query: "" });
+  return readAnswer<T>(event, await reachMl(event, servicePath, { method: "GET", query: "" }));
+}
+
+async function readAnswer<T>(event: H3Event, answer: MlResponse): Promise<T> {
   const body = (await new Response(answer.body).json().catch(() => ({}))) as T & { error?: string };
   if (answer.status >= 400) throw fail(event, answer.status, body.error ?? "the ML service refused");
   return body;
