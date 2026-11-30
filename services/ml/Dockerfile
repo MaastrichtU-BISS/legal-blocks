@@ -23,6 +23,8 @@ RUN python -m nltk.downloader -d /usr/local/share/nltk_data punkt punkt_tab
 
 COPY app.py worker.py migrate.py entrypoint.sh ./
 COPY alembic_env ./alembic_env
+COPY migrations ./migrations
+COPY publishing ./publishing
 
 # Same uid as the platform image, so this service can read the platform's
 # secret from the volume they share.

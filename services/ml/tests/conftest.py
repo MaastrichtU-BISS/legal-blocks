@@ -29,6 +29,7 @@ def service_env(monkeypatch, tmp_path, database_url):
     monkeypatch.setenv("LEGAL_ML_PLATFORM_SECRET", "test-secret-of-a-reasonable-length-for-hs256")
     monkeypatch.setenv("MODEL_STORAGE_PATH", str(tmp_path / "models"))
     monkeypatch.setenv("UPLOAD_FOLDER", str(tmp_path / "data"))
+    monkeypatch.setenv("PUBLISHING_KEY_FILE", str(tmp_path / "data" / ".publishing-key"))
 
 
 @pytest.fixture

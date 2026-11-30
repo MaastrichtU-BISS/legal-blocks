@@ -1,6 +1,8 @@
 # The ML feature itself lives in legal-ml-core. Bump the tag to upgrade it.
 # [compute] is the worker's stack: transformers, nltk, sumy, lime, shap.
 legal-ml-core[compute] @ git+https://github.com/MaastrichtU-BISS/legal-ml-core.git@v0.19.0
+# Publishing datasets and models to Zenodo. Not on PyPI; pinned by tag.
+fair-publishing @ git+https://github.com/MaastrichtU-BISS/fair-publishing.git@v0.2.0
 
 # What this host adds. legal-ml-core expects its host to run the migrations.
 alembic==1.13.3

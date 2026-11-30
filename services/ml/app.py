@@ -11,6 +11,8 @@ from flask import Flask, jsonify, request
 from legal_ml_core import db, init_ml_feature
 from sqlalchemy import text
 
+import publishing
+
 DEFAULT_SECRET_FILE = "/run/ml-secret/secret"
 DEFAULT_MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 
@@ -79,6 +81,7 @@ def create_app():
     )
     db.init_app(app)
     init_ml_feature(app, redis_client, model_storage_path=model_storage_path())
+    publishing.init(app, redis_client)
 
     @app.before_request
     def refuse_oversized_uploads():
