@@ -66,10 +66,7 @@ async function confirm() {
   </span>
 </template>
 
-<style>
-/* Not scoped, and every button selector doubles its class: the workspace
-   shell styles `.lw button` and, in dark mode, `html.dark .lw button:hover`,
-   more specifically than a scoped rule could, and this sits inside it. */
+<style scoped>
 .lb-remove {
   display: inline-flex;
   flex-direction: column;
@@ -97,7 +94,7 @@ async function confirm() {
   color: var(--ink);
 }
 
-.lb-remove .lb-remove-btn.lb-remove-btn {
+.lb-remove-btn {
   font: inherit;
   font-size: 0.85rem;
   font-weight: 600;
@@ -110,27 +107,26 @@ async function confirm() {
   cursor: pointer;
 }
 
-.lb-remove .lb-remove-btn.lb-remove-btn:hover:not(:disabled) {
+.lb-remove-btn:hover:not(:disabled) {
   border-color: var(--danger);
-  background: var(--ground);
   color: var(--danger);
 }
 
-.lb-remove .lb-remove-btn.lb-remove-yes,
-.lb-remove .lb-remove-btn.lb-remove-yes:hover:not(:disabled) {
+.lb-remove-yes,
+.lb-remove-yes:hover:not(:disabled) {
   border-color: var(--danger);
   background: var(--danger);
   color: var(--on-accent);
 }
 
-.lb-remove .lb-remove-btn.lb-remove-btn:disabled {
+.lb-remove-btn:disabled {
   border-color: transparent;
   background: var(--disabled-fill);
   color: var(--disabled-ink);
   cursor: not-allowed;
 }
 
-.lb-remove .lb-remove-btn.lb-remove-btn:focus-visible {
+.lb-remove-btn:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }

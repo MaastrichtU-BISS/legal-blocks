@@ -202,15 +202,13 @@ p {
   color: var(--on-accent);
 }
 
-/* Stated on hover too: inside the workspace shell its own button hover
-   would otherwise paint teal text over the teal fill. */
-.full-text .action:hover:not(:disabled) {
+.action:hover:not(:disabled) {
   border-color: var(--accent-interactive);
   background: var(--surface);
   color: var(--accent-interactive);
 }
 
-.full-text .action.primary:hover:not(:disabled) {
+.action.primary:hover:not(:disabled) {
   background: var(--accent-interactive);
   color: var(--on-accent);
   filter: brightness(1.08);
