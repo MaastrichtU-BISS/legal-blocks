@@ -9,3 +9,4 @@ export * from "./resources/labelsets.js";
 export * from "./resources/datasets.js";
 export * from "./resources/tasks.js";
 export * from "./task-export.js";
+export * from "./readings.js";

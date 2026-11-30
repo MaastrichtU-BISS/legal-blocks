@@ -557,3 +557,42 @@ describe("removing labels and tasks", () => {
     db.close();
   });
 });
+
+describe("a task's readings", () => {
+  it("says, per document, what each annotator marked and whether they finished", async () => {
+    const { open, createDataset, createLabelset, createTask, queue, bundle, saveAssignment, taskReadings, usersByEmail } =
+      await import("../src/index.js");
+    const db = open(":memory:");
+    const [owner] = usersByEmail(db, ["owner@example.org"]);
+    const dataset = createDataset(db, owner!.id, "Docs", "", [{ name: "a", full_text: "The tenant shall pay." }]);
+    const labelset = createLabelset(db, owner!.id, "Kinds", "", [{ name: "obligation", color: "#000000" }]);
+    const byDoc = createTask(db, owner!.id, {
+      name: "Doc", dataset_id: dataset, labelset_id: labelset, annotation_level: "document",
+      annotators: ["a@x.org", "b@x.org"],
+    });
+    const bySpan = createTask(db, owner!.id, {
+      name: "Span", dataset_id: dataset, labelset_id: labelset, annotation_level: "word", annotators: ["a@x.org"],
+    });
+    const [a] = usersByEmail(db, ["a@x.org"]);
+
+    const tag = queue(db, byDoc, a!.id)[0]!.assignment_id;
+    const b1 = bundle(db, tag);
+    saveAssignment(db, tag, { ...b1.assignment, status: "done", document_annotations: [{ id: -1, label: "obligation", confidence: 0 }] });
+    const mark = queue(db, bySpan, a!.id)[0]!.assignment_id;
+    const b2 = bundle(db, mark);
+    saveAssignment(db, mark, {
+      ...b2.assignment,
+      annotations: [{ id: -1, label: "obligation", start: 11, end: 16, text: "shall", confidence: 0, metadata: null, relations: [] }],
+    });
+
+    const doc = taskReadings(db, byDoc).documents[0]!;
+    expect(doc.readings.map((r) => [r.annotator, r.done, r.labels])).toEqual([
+      ["a@x.org", true, ["obligation"]],
+      ["b@x.org", false, []],
+    ]);
+    const spans = taskReadings(db, bySpan);
+    expect(spans.annotation_level).toBe("word");
+    expect(spans.documents[0]!.readings[0]!.spans).toEqual([{ start: 11, end: 16, label: "obligation", text: "shall" }]);
+    db.close();
+  });
+});
