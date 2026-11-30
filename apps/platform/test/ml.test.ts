@@ -155,6 +155,7 @@ describe("the ML routes", () => {
       "datasets/[id].delete.ts",
       "datasets/[id].get.ts",
       "datasets/from-documents.post.ts",
+      "datasets/from-task.post.ts",
       "datasets/index.get.ts",
       "datasets/task-types.get.ts",
       "documents.get.ts",
@@ -164,6 +165,7 @@ describe("the ML routes", () => {
       "models/available.get.ts",
       "models/index.get.ts",
       "models/index.post.ts",
+      "tasks.get.ts",
       "training/[jobId]/metrics.get.ts",
       "training/start.post.ts",
       "training/status/[jobId].get.ts",
@@ -208,7 +210,7 @@ describe("sending the same documents to train on twice", () => {
   const csv = "text,label\nThe tenant shall pay,obligation\n";
 
   it("finds the copy the service already has, for the same task", () => {
-    const tag = trainingSetTag(3, csv);
+    const tag = trainingSetTag("Documents #3", csv);
     const sent = [
       { id: 1, description: "", task_type: "text_classification" },
       { id: 2, description: tag, task_type: "text_classification" },
@@ -218,8 +220,8 @@ describe("sending the same documents to train on twice", () => {
   });
 
   it("tells a re-import with other rows, or other documents, apart", () => {
-    const tag = trainingSetTag(3, csv);
-    expect(trainingSetTag(3, csv + "The buyer may inspect,permission\n")).not.toBe(tag);
-    expect(trainingSetTag(4, csv)).not.toBe(tag);
+    const tag = trainingSetTag("Documents #3", csv);
+    expect(trainingSetTag("Documents #3", csv + "The buyer may inspect,permission\n")).not.toBe(tag);
+    expect(trainingSetTag("Documents #4", csv)).not.toBe(tag);
   });
 });
