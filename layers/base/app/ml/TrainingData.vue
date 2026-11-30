@@ -123,7 +123,9 @@ async function send(table: DocumentTable) {
           example, with a <code>text</code> column and, for classification, a <code>label</code> column.
         </p>
 
-        <p v-if="!tables.length" class="empty">No documents yet. Add some in the Documents tab first.</p>
+        <!-- When loading failed, the error above says why; an empty list would
+             only claim there are no documents. -->
+        <p v-if="!tables.length && !error" class="empty">No documents yet. Add some in the Documents tab first.</p>
 
         <ul v-else class="tables">
           <li v-for="t in tables" :key="t.id">

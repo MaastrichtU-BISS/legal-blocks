@@ -6,7 +6,9 @@ import type { Removal } from "./removal";
 
 function usedBy(tasks: number, what: string): string | undefined {
   if (tasks === 0) return undefined;
-  return `${tasks === 1 ? "A task uses" : `${tasks} tasks use`} ${what}. Remove the task first.`;
+  return tasks === 1
+    ? `A task uses ${what}. Remove the task first.`
+    : `${tasks} tasks use ${what}. Remove those tasks first.`;
 }
 
 export const datasetRemoval: Removal<DatasetSummary> = {
