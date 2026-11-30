@@ -23,12 +23,13 @@ import "../assets/shell.css";
 import ModuleHost from "../runtime/ModuleHost.vue";
 import type { ResolveEnv } from "../runtime/resolve";
 import type { Manifest, Pipeline, Registry } from "@legal-blocks/manifest";
-import type { DatasetSummary, LabelsetSummary, MlModelSummary, TaskSummary } from "../api";
+import type { DatasetSummary, LabelsetSummary, MlModelSummary, PublicationSummary, TaskSummary } from "../api";
 import { getDatasets, getLabelsets, getMlModels, getTasks, signedInId } from "../api";
 import RemoveButton from "../components/RemoveButton.vue";
 import NewLabelsetForm from "./NewLabelsetForm.vue";
 import { REMOVE_COLUMN, withRemoval, type RemovableTab } from "./removal";
 import { datasetRemoval, labelsetRemoval, modelRemoval, taskRemoval } from "./removals";
+import { kindLabel, publicationsTab, publishedOn } from "./publications";
 import OpenTask from "./OpenTask.vue";
 import NewTaskForm from "./NewTaskForm.vue";
 
@@ -90,11 +91,16 @@ const taskModules = computed(() =>
  * The modules that train models. A module qualifies by calling the ML
  * service, the same declaration that puts that service in the export.
  */
-const mlModules = computed(() =>
-  props.pipeline.nodes
+/** The modules that implement a host contract, such as the ML workbench's. */
+function modulesFor(host: string) {
+  return props.pipeline.nodes
     .map((node) => ({ node, manifest: props.registry.modules[node.module] }))
-    .filter(({ manifest }) => manifest?.services?.includes("ml")),
-);
+    .filter(({ manifest }) => manifest?.host === host);
+}
+
+// By contract rather than by service: publishing uses the ML service too.
+const mlModules = computed(() => modulesFor("MLAdapter"));
+const publishers = computed(() => modulesFor("PublishingAdapter"));
 
 // Kept here as well as fetched by their tabs, because the Tasks tab has to
 // know whether there is anything to make a task from before either of the
@@ -204,6 +210,7 @@ const tabs = computed<RemovableTab[]>(() => {
   ];
 
   if (mlModules.value.length) out.push(modelsTab);
+  if (publishers.value.length) out.push(publicationsTab);
 
   if (!taskModules.value.length) return out;
 
@@ -348,6 +355,27 @@ function created() {
       {{ accuracy(item) }}
     </template>
 
+    <!-- Publishing: connect a Zenodo account, then publish a dataset or model. -->
+    <template #create-publications>
+      <div v-for="p in publishers" :key="p.node.id" class="pane">
+        <ModuleHost :env="env" :node="p.node" :manifest="p.manifest as Manifest" :revision="0" />
+      </div>
+    </template>
+
+    <template #cell-publications-kind="{ item }">
+      {{ kindLabel(item as PublicationSummary) }}
+    </template>
+
+    <template #cell-publications-doi="{ item }">
+      <a class="doi" :href="(item as PublicationSummary).record_url" target="_blank" rel="noopener" @click.stop>
+        {{ (item as PublicationSummary).doi }}
+      </a>
+    </template>
+
+    <template #cell-publications-published_at="{ item }">
+      {{ publishedOn(item as PublicationSummary) }}
+    </template>
+
     <template #create-labelsets="{ done, close }">
       <NewLabelsetForm @created="done" @cancel="close" />
     </template>
@@ -427,6 +455,12 @@ function created() {
 h3 {
   font-size: 0.95rem;
   margin: 0 0 0.5rem;
+}
+
+.doi {
+  color: var(--accent-interactive);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
 }
 
 .steps {

@@ -21,6 +21,8 @@ const packages: Record<string, Loader> = {
   "vue-legal-ml-builder": () => import("../ml"),
   // The platform's own step, not a package. See ../fulltext.
   "legal-blocks-full-text": () => import("../fulltext"),
+  // The package's components, composed into one screen here. See ../publishing.
+  "vue-fair-publisher": () => import("../publishing"),
 };
 
 // Styles are separate entry points in these packages, and importing a
@@ -34,6 +36,7 @@ const styles: Record<string, () => Promise<unknown>> = {
   "vue-legal-docs-visualizer/style.css": () => import("vue-legal-docs-visualizer/style.css"),
   "vue-legal-docs-import/style.css": () => import("vue-legal-docs-import/style.css"),
   "vue-legal-ml-builder/style.css": () => import("vue-legal-ml-builder/style.css"),
+  "vue-fair-publisher/style.css": () => import("vue-fair-publisher/style.css"),
 };
 
 // The platform's colours for a module, loaded after the module's own sheet.
@@ -45,6 +48,7 @@ const themes: Record<string, () => Promise<unknown>> = {
   "vue-legal-query-builder/style.css": () =>
     Promise.all([import("../assets/themes/light-panel.css"), import("../assets/themes/query-builder.css")]),
   "vue-legal-docs-visualizer/style.css": () => import("../assets/themes/light-panel.css"),
+  "vue-fair-publisher/style.css": () => import("../assets/themes/fair-publisher.css"),
 };
 
 const loaded = new Set<string>();

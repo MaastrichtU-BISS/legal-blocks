@@ -36,3 +36,4 @@ node_modules/
 
 # TypeScript's incremental build records, written by `npm run type-check`.
 *.tsbuildinfo
+__pycache__/

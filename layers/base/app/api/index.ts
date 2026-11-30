@@ -10,3 +10,4 @@ export * from "./ml";
 export * from "./platform";
 export * from "./resources";
 export * from "./tasks";
+export * from "./publishing";

@@ -1,0 +1,28 @@
+/* vue-fair-publisher in the platform's colours, in both themes: its --vfp-*
+   tokens, set on :root and .vfp, pointed at the platform's on .vfp inside a
+   module (one class more specific). Loaded with the package's stylesheet. */
+
+html .lb-module .vfp {
+  --vfp-surface: var(--ground);
+  --vfp-surface-sunken: var(--surface);
+  --vfp-border: var(--rule);
+  --vfp-border-strong: var(--field-edge);
+  --vfp-text: var(--ink);
+  --vfp-text-muted: var(--muted);
+  --vfp-text-subtle: var(--muted);
+  --vfp-accent: var(--accent-interactive);
+  --vfp-accent-strong: var(--accent-interactive);
+  --vfp-accent-soft: color-mix(in srgb, var(--accent-interactive) 14%, transparent);
+  --vfp-on-accent: var(--on-accent);
+  --vfp-success: var(--success);
+  --vfp-success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+  --vfp-warning: var(--warning);
+  --vfp-warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
+  --vfp-error: var(--danger);
+  --vfp-error-soft: color-mix(in srgb, var(--danger) 14%, transparent);
+  --vfp-font-sans: var(--font-body);
+  --vfp-font-mono: var(--font-mono);
+  --vfp-radius-sm: var(--radius-sm);
+  --vfp-radius-md: var(--radius-sm);
+  --vfp-radius-lg: var(--radius-md);
+}

@@ -7,6 +7,7 @@
   "dependencies": {
     "@legal-blocks/manifest": "*",
     "legal-annotation-kit": "^1.9.0",
+    "vue-fair-publisher": "github:MaastrichtU-BISS/vue-fair-publisher#3f2afbc79885af9c2ceb184deda43f876b8572f4",
     "vue-iaa-metrics": "^2.0.1",
     "vue-legal-docs-import": "^1.2.0",
     "vue-legal-docs-visualizer": "^1.3.0",
