@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import type { Registry } from "../src/index.js";
-import { describeUnmet, exportKind, order, parsePipeline, requiresLogin, serviceIds, unmetInputs } from "../src/index.js";
+import { describeUnmet, exportKind, notReady, order, parsePipeline, requiresLogin, serviceIds, unmetInputs } from "../src/index.js";
 import { loadRegistry } from "../src/registry-fs.js";
 
 const REGISTRY_DIR = fileURLToPath(new URL("../../../registry", import.meta.url));
@@ -213,6 +213,15 @@ describe("what a stored platform needs", () => {
     const [unmet] = unmetInputs(workspace(["vue-legal-ml-builder"]), reg);
     expect(describeUnmet(unmet!)).toMatch(/^Train models needs documents.*Import documents/);
     expect(unmetInputs(workspace(["vue-legal-docs-import", "vue-legal-ml-builder"]), reg)).toEqual([]);
+  });
+
+  it("asks Publish to Zenodo for something trained, and for sign-in", () => {
+    const signedIn = (nodes: string[]) => ({ ...workspace(nodes), login: true });
+    expect(notReady(workspace(["vue-legal-docs-import", "vue-fair-publisher"]), reg)).toEqual([
+      expect.stringMatching(/^Publish to Zenodo needs trained datasets and models.*Add Train models\.$/),
+      "Publish to Zenodo acts as each person, so this platform needs Sign-in. Add Sign-in.",
+    ]);
+    expect(notReady(signedIn(["vue-legal-docs-import", "vue-legal-ml-builder", "vue-fair-publisher"]), reg)).toEqual([]);
   });
 
   it("asks nothing of a pipeline, which cannot be built this way", () => {

@@ -25,7 +25,12 @@
       "required": true
     }
   ],
-  "outputs": [],
+  "outputs": [
+    {
+      "name": "artefacts",
+      "type": "ml-artefacts@1"
+    }
+  ],
   "config": [],
   "storage": true
 }

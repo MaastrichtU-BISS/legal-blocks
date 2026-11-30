@@ -1,0 +1,62 @@
+{
+  "id": "vue-fair-publisher",
+  "name": "Publish to Zenodo",
+  "description": "People publish the datasets and models they trained to Zenodo under their own account, with a DOI, FAIR metadata (DataCite, RO-Crate), a dataset or model card and where the labels came from. A model is checked first: its exported files must predict what it predicts here. Publishes to the Zenodo sandbox unless set to Zenodo itself.",
+  "icon": "publish",
+  "version": "0.1.0",
+  "kind": "ui",
+  "runtime": "web",
+  "entry": {
+    "package": "vue-fair-publisher",
+    "component": "Publisher",
+    "style": "vue-fair-publisher/style.css"
+  },
+  "host": "PublishingAdapter",
+  "worksIn": [
+    "workspace"
+  ],
+  "needsSignIn": true,
+  "services": [
+    "ml"
+  ],
+  "inputs": [
+    {
+      "name": "artefacts",
+      "type": "ml-artefacts@1",
+      "required": true
+    }
+  ],
+  "outputs": [],
+  "config": [
+    {
+      "key": "repository",
+      "label": "Repository",
+      "type": "select",
+      "options": [
+        "https://sandbox.zenodo.org",
+        "https://zenodo.org"
+      ],
+      "default": "https://sandbox.zenodo.org",
+      "help": "The sandbox makes test DOIs nobody can cite. Zenodo itself makes real ones, which cannot be withdrawn.",
+      "optionLabels": {
+        "https://sandbox.zenodo.org": "Zenodo sandbox: test DOIs",
+        "https://zenodo.org": "Zenodo: real DOIs"
+      },
+      "serviceEnv": {
+        "service": "ml",
+        "name": "PUBLISHING_ZENODO_URL"
+      }
+    },
+    {
+      "key": "community",
+      "label": "Zenodo community",
+      "type": "text",
+      "help": "Optional. Every deposit is submitted to this community, by its identifier.",
+      "serviceEnv": {
+        "service": "ml",
+        "name": "PUBLISHING_COMMUNITY"
+      }
+    }
+  ],
+  "storage": true
+}

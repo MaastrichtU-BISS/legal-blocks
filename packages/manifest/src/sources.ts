@@ -55,6 +55,7 @@ const NOUNS: Record<string, string> = {
   "corpus@1": "documents",
   "document-set@1": "search results",
   "annotated-task@1": "annotated tasks",
+  "ml-artefacts@1": "trained datasets and models",
 };
 
 /** "Annotate needs documents, but nothing here brings them in. Add Import documents." */

@@ -7,7 +7,7 @@
 
 import { computed, ref, type Ref } from "vue";
 import type { Kind, Manifest, Node, Pipeline, Registry } from "@legal-blocks/manifest";
-import { canConnect, describeUnmet, exportKind, supportsKind, unmetInputs } from "@legal-blocks/manifest";
+import { canConnect, exportKind, notReady, supportsKind } from "@legal-blocks/manifest";
 import { configWithDefaults } from "@base/types";
 
 const blank = (): Pipeline => ({ version: 1, name: "", kind: "pipeline", nodes: [] });
@@ -39,13 +39,11 @@ export function usePlatformDraft(registry: Ref<Registry>) {
   );
 
   /**
-   * Why a stored platform cannot be used as it stands: a tool whose input no
-   * other tool provides. A pipeline never gets here, because a step can only
-   * be added after one that feeds it. Export waits until this is empty.
+   * Why the design cannot be used as it stands: a tool whose input no other
+   * tool provides, or one that needs sign-in where there is none. Export
+   * waits until this is empty.
    */
-  const missing = computed(() =>
-    unmetInputs(pipeline.value, registry.value).map(describeUnmet),
-  );
+  const missing = computed(() => notReady(pipeline.value, registry.value));
 
   /** The type flowing out of the end of the chain, or null when it is empty. */
   const tailType = computed(() => steps.value.at(-1)?.manifest?.outputs?.[0]?.type ?? null);

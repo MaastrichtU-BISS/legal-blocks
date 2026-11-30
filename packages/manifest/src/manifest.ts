@@ -57,6 +57,12 @@ export interface ConfigField {
   required?: boolean;
   worksIn?: Kind[];
   /**
+   * Hands the setting to one of the module's services as an environment
+   * variable, rather than to the page: where to publish, say, is the ML
+   * service's business. The export writes it into that service's environment.
+   */
+  serviceEnv?: { service: string; name: string };
+  /**
    * Shows the field only while other settings on the same node have one of
    * the given values — the template picker only in guided mode, the upload
    * only when uploading. See fieldShown for how a hidden setting is treated.
@@ -209,6 +215,13 @@ export interface Manifest {
    * Only meaningful when the platform has persistent storage enabled.
    */
   storage?: boolean;
+
+  /**
+   * Whether the module only makes sense when people sign in: it acts as each
+   * person, such as publishing under their own account. The composer will not
+   * export a platform that has it and no sign-in.
+   */
+  needsSignIn?: boolean;
 
   /**
    * Who this module is for. Absent means everybody.

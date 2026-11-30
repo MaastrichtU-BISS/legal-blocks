@@ -64,6 +64,13 @@ defineProps<{ name?: string; size?: number }>();
     </template>
 
     <!-- Storage: what makes a platform a workspace. -->
+    <!-- Out into the world: a globe, for publishing. -->
+    <template v-else-if="name === 'publish'">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a14 14 0 0 1 0 18" />
+      <path d="M12 3a14 14 0 0 0 0 18" />
+    </template>
     <template v-else-if="name === 'database'">
       <ellipse cx="12" cy="6" rx="7" ry="3" />
       <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
