@@ -524,6 +524,48 @@ train or predict, so the platform creates none: a student's datasets and
 models are theirs by token, not by project. Annotation inside the builder
 would need one, and stays hidden — the platform has its own.
 
+## Publishing to Zenodo
+
+```
+  Publications tab ──> /api/services/ml/publishing/*  (ten named operations)
+                              |  signed per person, like the other ML routes
+                              v
+                 ML service: fair-publishing (Flask extension, v0.2.0)
+                   artefacts  = legal-ml-core's datasets and completed models
+                   secrets    = publishing_secrets, Fernet-encrypted
+                              |  under the person's own token
+                              v
+                 Zenodo (the sandbox unless the design says otherwise)
+```
+
+**Why the ML service hosts it.** fair-publishing is a Flask extension that
+asks its host for the things to publish and for a place to keep each person's
+repository token. The ML service already has both: the datasets and models,
+Postgres, and each person known by the platform's signed token. So publishing
+is mounted there, and the platform only forwards named operations.
+
+**Tokens.** A person's Zenodo token passes through the platform once, when it
+is saved, and is kept by the ML service in `publishing_secrets`, encrypted with
+a key in `/app/data/.publishing-key` (the ML data volume, not the database). A
+copy of the database alone does not give the tokens away. If the key is lost,
+stored tokens read as "not connected" and people connect again.
+
+**What is deposited.** A dataset deposits its table. A model is exported by
+the worker (legal-ml-core's model export: skops or safetensors,
+`preprocessing.json`, `predict.py`) and checked first: the exported files must
+predict what the platform's model predicts on texts from its training data, or
+publishing is refused. A model points to its training dataset's DOI, so that
+dataset is published first. `provenance.json` and the card say where the labels
+came from: an import, or an annotation task under the rule that settled
+disagreements.
+
+**Settings.** The module's `repository` (sandbox or Zenodo itself) and
+`community` are `serviceEnv` settings: the export writes them into the ML
+service's environment as `PUBLISHING_ZENODO_URL` and `PUBLISHING_COMMUNITY`,
+not into the page. The manifest declares `needsSignIn`, so the composer will
+not export it without Sign-in, and it requires `ml-artefacts@1`, which Train
+models provides.
+
 ## Credentials
 
 ```
