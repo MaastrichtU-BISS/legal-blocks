@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// What a model can be trained on: this person's Documents, like Annotate.
+// What a model can be trained on: this person's Documents, like Annotate, and
+// the labels their annotation tasks produced.
 //
 // The builder's own Datasets screen uploads a CSV straight to the ML service;
 // here the data comes from the platform's Documents instead, so a table is
@@ -10,6 +11,7 @@ import { computed, onMounted, ref } from "vue";
 import type { MLAdapter } from "vue-legal-ml-builder";
 import { removeTrainingSet } from "../api";
 import RemoveButton from "../components/RemoveButton.vue";
+import TaskTrainingData from "./TaskTrainingData.vue";
 
 interface DocumentTable {
   id: number;
@@ -71,6 +73,11 @@ async function load() {
 }
 
 onMounted(load);
+
+/** Only the list of sets, so nothing else on the page is redrawn. */
+async function refreshReady() {
+  ready.value = (await props.adapter.listDatasets()) as TrainingSet[];
+}
 
 /** Task types whose required columns this table has. */
 function fitting(table: DocumentTable): TaskType[] {
@@ -146,6 +153,8 @@ async function send(table: DocumentTable) {
           </li>
         </ul>
       </section>
+
+      <TaskTrainingData @sent="refreshReady" />
 
       <section v-if="ready.length">
         <h3>Ready for training</h3>

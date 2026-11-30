@@ -505,6 +505,19 @@ turns a dataset back into that table and uploads it to the service as the
 person asking. The manifest declares a `corpus@1` input, so the composer will
 not export Train models without something that brings documents in.
 
+**Annotation tasks are training data too.** `datasets/from-task` turns a task
+someone made into a training set: a task annotated by document becomes text
+classification (`text,label`), one annotated by word, sentence or paragraph
+becomes entity recognition (`text,entities`, the spans as JSON). The person
+chooses which label counts when annotators differ: majority vote (ties left
+out; a span is kept when more than half marked it exactly), only full
+agreement, or one annotator's labels. An annotator counts on a document once
+they finished it or marked something on it, so "finished with nothing marked"
+is an answer and "not opened yet" is not. The answer says how many documents
+were left out and why. Both routes send through `sendTrainingTable`, which tags
+the upload with its source and a fingerprint, so sending the same table again
+reuses the service's copy.
+
 **Projects.** legal-ml-core can group datasets in its own `ml_projects` table,
 but has no route that creates one. The builder does not need one to upload,
 train or predict, so the platform creates none: a student's datasets and
