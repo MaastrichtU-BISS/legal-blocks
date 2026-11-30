@@ -377,7 +377,8 @@ function created() {
     </template>
 
     <template #cell-tasks-annotators="{ item }">
-      {{ (item as TaskSummary).annotators.length }}
+      <!-- Optional: switching tabs, the shell briefly renders another tab's row here. -->
+      {{ (item as TaskSummary).annotators?.length }}
     </template>
 
     <template #cell-tasks-progress="{ item }">
@@ -402,6 +403,8 @@ function created() {
   width: 100%;
 }
 
+/* Colours stated, not inherited: a module's sheet may style every label on
+   the page (the query builder's does). */
 .name {
   display: flex;
   flex-direction: column;
@@ -409,13 +412,16 @@ function created() {
   font-size: 0.9rem;
   max-width: 24rem;
   margin-bottom: 1rem;
+  color: var(--ink);
 }
 
 .name input {
   font: inherit;
   padding: 0.35rem 0.5rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-edge);
   border-radius: var(--radius-sm, 2px);
+  background: var(--ground);
+  color: var(--ink);
 }
 
 h3 {
