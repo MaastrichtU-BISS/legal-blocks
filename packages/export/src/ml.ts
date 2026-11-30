@@ -23,12 +23,14 @@ export function platformMlSettings() {
 
 export const ML_VOLUMES = ["ml-secret", "ml-models", "ml-data", "ml-postgres"];
 
-export function mlServices(image: string): string[] {
+/** `extraEnv`: what the design's modules hand the service (see service-env). */
+export function mlServices(image: string, extraEnv: Record<string, string> = {}): string[] {
   const environment = [
     "    environment: &ml-environment",
     "      DATABASE_URL: postgresql://ml:ml@ml-postgres:5432/ml",
     "      REDIS_URL: redis://ml-redis:6379/0",
     `      LEGAL_ML_PLATFORM_SECRET_FILE: ${ML_SECRET_DIR_SERVICE}/secret`,
+    ...Object.entries(extraEnv).map(([name, value]) => `      ${name}: ${JSON.stringify(value)}`),
   ];
   const volumes = [
     "    volumes: &ml-volumes",

@@ -26,6 +26,12 @@ const training = `{"version":1,"name":"Train","kind":"workspace","login":true,"n
   {"id":"import1","module":"vue-legal-docs-import"},
   {"id":"ml1","module":"vue-legal-ml-builder"}]}`;
 
+/** Training, and publishing what was trained to Zenodo itself. */
+const publishing = `{"version":1,"name":"Publish","kind":"workspace","login":true,"nodes":[
+  {"id":"import1","module":"vue-legal-docs-import"},
+  {"id":"ml1","module":"vue-legal-ml-builder"},
+  {"id":"pub1","module":"vue-fair-publisher","config":{"repository":"https://zenodo.org","community":"legal-nlp"}}]}`;
+
 /** Search and view: no storage, no agreement service, and a token. */
 const searching = `{"version":1,"name":"Find cases","kind":"pipeline","nodes":[
   {"id":"search1","module":"vue-legal-query-builder",
@@ -79,6 +85,19 @@ describe("what an export contains", () => {
     expect(compose).toContain(`image: ${ML}`);
     expect(compose).toContain("command: worker");
     expect(compose).toContain("LEGAL_BLOCKS_ML_URL: http://ml:8001");
+  });
+
+  // Where to publish is the ML service's setting, not the page's.
+  it("hands the publishing settings to the ML service", () => {
+    const mlBlock = (compose: string) => compose.slice(compose.indexOf("\n  ml:\n"), compose.indexOf("\n  ml-worker:"));
+    const chosen = mlBlock(build(publishing)["docker-compose.yml"]!);
+    expect(chosen).toContain('PUBLISHING_ZENODO_URL: "https://zenodo.org"');
+    expect(chosen).toContain('PUBLISHING_COMMUNITY: "legal-nlp"');
+
+    const defaulted = mlBlock(build(publishing.replace(/,"config":\{[^}]*\}/, ""))["docker-compose.yml"]!);
+    expect(defaulted).toContain('PUBLISHING_ZENODO_URL: "https://sandbox.zenodo.org"');
+    expect(defaulted).not.toContain("PUBLISHING_COMMUNITY");
+    expect(mlBlock(build(training)["docker-compose.yml"]!)).not.toContain("PUBLISHING_");
   });
 
   // The secret the platform signs with is the one thing of the platform's the

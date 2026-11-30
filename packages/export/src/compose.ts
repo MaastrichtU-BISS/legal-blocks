@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { serviceIds } from "@legal-blocks/manifest";
 import { ML_VOLUMES, mlServices, platformMlSettings } from "./ml.js";
+import { serviceEnv } from "./service-env.js";
 import { DEFAULT_PORT, slug, type ExportOptions } from "./options.js";
 
 /**
@@ -113,7 +114,7 @@ export function compose(opts: ExportOptions, hasCredentials: boolean): string {
       "    restart: unless-stopped",
     );
   }
-  if (needsMl) lines.push(...mlServices(opts.mlImage!));
+  if (needsMl) lines.push(...mlServices(opts.mlImage!, serviceEnv(opts.pipeline, opts.registry, "ml")));
 
   // Last, because the blocks above append to the same list and a top-level
   // key cannot sit inside a service.
