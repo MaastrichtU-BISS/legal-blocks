@@ -1,0 +1,69 @@
+/* vue-legal-query-builder's stylesheet reaches past its own markup.
+
+   A few of its rules are not scoped: bare `label`, `.chip`, `.law-chip`,
+   `.chip-remove`, `.btn`, `.btn-primary`, `.btn-secondary`, `.form-group`.
+   Once the search step has loaded, they apply to every module on the page:
+   the annotator's and the metrics' chips turned blue, labels went #333.
+
+   Anywhere outside the query builder's own form, those properties are reverted.
+   Every selector has the same weight as the leaked rule it answers (the
+   :where parts count for nothing) and loads after it, so it wins over the
+   leak and loses to any module's own scoped rule. The real fix is scoping
+   them in the package. */
+
+label:where(:not(.legal-docs-form *)) {
+  color: revert;
+  font-size: revert;
+  font-weight: revert;
+}
+
+:is(.chip, .law-chip):where(:not(.legal-docs-form *)) {
+  color: revert;
+  background: revert;
+  border: revert;
+  border-radius: revert;
+  align-items: revert;
+  gap: revert;
+  padding: revert;
+  font-size: revert;
+  display: revert;
+}
+
+.chip-remove:where(:not(.legal-docs-form *)) {
+  color: revert;
+  cursor: revert;
+  background: revert;
+  border: revert;
+  justify-content: revert;
+  align-items: revert;
+  padding: revert;
+  font-size: revert;
+  line-height: revert;
+  transition: revert;
+}
+
+.btn:where(:not(.legal-docs-form *)) {
+  cursor: revert;
+  border: revert;
+  border-radius: revert;
+  align-items: revert;
+  gap: revert;
+  padding: revert;
+  font-size: revert;
+  font-weight: revert;
+  transition: revert;
+  display: revert;
+}
+
+:is(.btn-primary, .btn-secondary):where(:not(.legal-docs-form *)) {
+  color: revert;
+  background: revert;
+  border-color: revert;
+}
+
+.form-group:where(:not(.legal-docs-form *)) {
+  flex-direction: revert;
+  gap: revert;
+  margin-bottom: revert;
+  display: revert;
+}

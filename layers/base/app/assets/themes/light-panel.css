@@ -1,0 +1,35 @@
+/* Modules that only come in light colours, shown as a light panel in dark mode.
+
+   vue-legal-query-builder and vue-legal-docs-visualizer hard-code a light
+   palette throughout, down to bare `button` and `label` rules, with no tokens
+   to re-point. Restating it all for dark mode would mean dozens of overrides
+   that break when the package changes, so in dark mode they sit in a light,
+   rounded panel instead: the page stays dark, the module stays as designed.
+   The platform's tokens are light again inside, for anything of the
+   platform's drawn within. A deliberate exception to DESIGN.md's dark theme,
+   until the packages support dark mode themselves.
+
+   Every theme here hangs on .lb-module, the class the platform's ModuleHost
+   puts around each module: one class more specific than the package's own
+   scoped rules, so a theme wins whatever order the sheets load in. */
+
+html.dark .lb-module :is(.legal-docs-form, .legal-doc-visualizer) {
+  --ground: #FFFFFF;
+  --surface: #F9FAFB;
+  --ink: #1F2937;
+  --muted: #6B7280;
+  --rule: #E5E7EB;
+  --on-accent: #FFFFFF;
+  --accent-interactive: #0F766E;
+  --accent-live-fill: #C9443A;
+  --field-edge: #858C97;
+  --disabled-fill: #E5E7EB;
+  --disabled-ink: #4B5563;
+  --danger: #C9443A;
+
+  color-scheme: light;
+  background: var(--ground);
+  color: var(--ink);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+}

@@ -74,7 +74,8 @@ watch(
 </script>
 
 <template>
-  <div class="host">
+  <!-- lb-module is what the module themes in assets/themes/ hang on. -->
+  <div class="host lb-module">
     <p v-if="loading" class="pad muted">Loading {{ manifest.name }}…</p>
     <div v-else-if="error" class="pad">
       <p class="error"><strong>This step could not be opened.</strong></p>

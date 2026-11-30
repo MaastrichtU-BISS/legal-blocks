@@ -1,0 +1,65 @@
+/* vue-iaa-metrics in the platform's colours.
+
+   The package reads its colours from --iaa-* tokens set on its own root, so
+   they are re-pointed there (one level more specific) at the platform's, in
+   both themes. A few surfaces are hard-coded white in the package and are
+   repainted for dark mode only. Loaded with the package's stylesheet. */
+
+html .lb-module .metrics-page {
+  --iaa-accent: var(--accent-interactive);
+  --iaa-success: var(--success);
+  --iaa-danger: var(--danger);
+  --iaa-border: var(--rule);
+  --iaa-muted: var(--muted);
+  --iaa-text: var(--ink);
+  --iaa-bg: var(--ground);
+  --iaa-progress-track: var(--rule);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+/* The package puts white text on its accent; the platform's accent needs
+   its own ink, which is dark in dark mode. */
+html .lb-module .metrics-page .params__btn--primary,
+html .lb-module .metrics-page .agreement__group--active,
+html .lb-module .metrics-page .ann-list__up,
+html .lb-module .confirm-modal__btn--yes {
+  color: var(--on-accent);
+}
+
+html.dark .lb-module .metrics-page {
+  --iaa-star-empty: var(--rule);
+  --iaa-document-bg: color-mix(in srgb, var(--accent-interactive) 8%, var(--ground));
+}
+
+html.dark .lb-module .metrics-page .filter-select__control,
+html.dark .lb-module .metrics-page .filter-select__panel,
+html.dark .lb-module .metrics-page .agreement__select,
+html.dark .lb-module .metrics-page .ann-card__header,
+html.dark .lb-module .metrics-page .metrics-page__preparing,
+html.dark .lb-module .results-modal,
+html.dark .lb-module .confirm-modal {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+html.dark .lb-module .metrics-page .ann-card__kind {
+  background: var(--rule);
+  color: var(--muted);
+}
+
+html.dark .lb-module .metrics-page .metrics-page__dimmer {
+  background: rgb(15 17 21 / 0.65);
+}
+
+html.dark .lb-module .results-modal__scope {
+  background: rgb(255 255 255 / 0.03);
+}
+
+html.dark .lb-module .confirm-modal__title {
+  color: var(--ink);
+}
+
+html.dark .lb-module .confirm-modal__message {
+  color: var(--muted);
+}

@@ -1,0 +1,54 @@
+/* vue-legal-docs-import in the platform's colours. The package has no tokens
+   of its own, so its few colours are restated: accents in both themes, the
+   surfaces for dark mode. Loaded with the package's stylesheet. */
+
+html .lb-module .ldi .ldi-link {
+  color: var(--accent-interactive);
+}
+
+html .lb-module .ldi .ldi-button {
+  background: var(--accent-live-fill);
+  color: var(--on-accent);
+}
+
+html .lb-module .ldi .ldi-drop--over {
+  border-color: var(--accent-interactive);
+}
+
+html.dark .lb-module .ldi,
+html.dark .lb-module .ldi .ldi-drop-title,
+html.dark .lb-module .ldi .ldi-item,
+html.dark .lb-module .ldi .ldi-list-head {
+  color: var(--ink);
+}
+
+html.dark .lb-module .ldi .ldi-drop {
+  border-color: var(--field-edge);
+  background: var(--surface);
+}
+
+html.dark .lb-module .ldi .ldi-drop--over {
+  background: color-mix(in srgb, var(--accent-interactive) 10%, var(--surface));
+}
+
+html.dark .lb-module .ldi .ldi-drop-or,
+html.dark .lb-module .ldi .ldi-drop-hint,
+html.dark .lb-module .ldi .ldi-status,
+html.dark .lb-module .ldi .ldi-item-size {
+  color: var(--muted);
+}
+
+html.dark .lb-module .ldi .ldi-list {
+  border-color: var(--rule);
+  background: var(--ground);
+}
+
+html.dark .lb-module .ldi .ldi-list-head {
+  background: var(--surface);
+}
+
+html.dark .lb-module .ldi .ldi-failures {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, var(--ground));
+  color: var(--ink);
+}

@@ -36,6 +36,17 @@ const styles: Record<string, () => Promise<unknown>> = {
   "vue-legal-ml-builder/style.css": () => import("vue-legal-ml-builder/style.css"),
 };
 
+// The platform's colours for a module, loaded after the module's own sheet.
+// See ../assets/themes.
+const themes: Record<string, () => Promise<unknown>> = {
+  "legal-annotation-kit/style.css": () => import("../assets/themes/annotation-kit.css"),
+  "vue-iaa-metrics/style.css": () => import("../assets/themes/iaa-metrics.css"),
+  "vue-legal-docs-import/style.css": () => import("../assets/themes/docs-import.css"),
+  "vue-legal-query-builder/style.css": () =>
+    Promise.all([import("../assets/themes/light-panel.css"), import("../assets/themes/query-builder.css")]),
+  "vue-legal-docs-visualizer/style.css": () => import("../assets/themes/light-panel.css"),
+};
+
 const loaded = new Set<string>();
 const installed = new Set<string>();
 
@@ -75,6 +86,7 @@ export async function loadComponent(entry: Entry): Promise<Component> {
     const loadStyle = styles[entry.style];
     if (loadStyle) {
       await loadStyle();
+      await themes[entry.style]?.();
       loaded.add(entry.style);
     }
   }

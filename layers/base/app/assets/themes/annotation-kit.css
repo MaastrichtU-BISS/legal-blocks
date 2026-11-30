@@ -1,0 +1,72 @@
+/* legal-annotation-kit in the platform's colours.
+
+   Its colours come from --lak-* tokens set on its own root, re-pointed there
+   at the platform's in both themes; the surfaces it hard-codes white are
+   repainted for dark mode only. Loaded with the package's stylesheet. */
+
+html .lb-module .lak-annotator {
+  --lak-accent: var(--accent-interactive);
+  --lak-success: var(--success);
+  --lak-danger: var(--danger);
+  --lak-border: var(--rule);
+  --lak-muted: var(--muted);
+  --lak-progress-track: var(--rule);
+  --lak-sidebar-bg: var(--surface);
+  --lak-bg: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+/* White text on the accent becomes the platform's ink for its accent. */
+html .lb-module .lak-annotator .btn--primary,
+html .lb-module .lak-annotator .label.is-active,
+html .lb-module .lak-annotator .doc-tag.is-tagged,
+html .lb-module .lak-annotator .picker__read:hover,
+html .lb-module .lak-annotator .doc-relations__graph:hover,
+html .lb-module .lak-annotator .rel__read:hover,
+html .lb-module .lak-annotator .label.is-active .label__key,
+html .lb-module .lak-annotator .doc-tag.is-tagged .doc-tag__key,
+html .lb-module .confirm-modal__btn--confirm {
+  color: var(--on-accent);
+}
+
+html.dark .lb-module .lak-annotator {
+  --lak-star-empty: var(--rule);
+}
+
+/* Only in their resting state: tagged and hovered, the package fills them
+   with the accent, and that has to keep winning. */
+html.dark .lb-module .lak-annotator .doc-tag:not(.is-tagged),
+html.dark .lb-module .lak-annotator .picker__read:not(:hover),
+html.dark .lb-module .lak-annotator .doc-relations__graph:not(:hover),
+html.dark .lb-module .lak-annotator .rel__read:not(:hover),
+html.dark .lb-module .lak-annotator .picker__panel,
+html.dark .lb-module .confirm-modal {
+  background: var(--surface);
+}
+
+html.dark .lb-module .lak-annotator .doc-tag:not(.is-tagged),
+html.dark .lb-module .confirm-modal__title {
+  color: var(--ink);
+}
+
+html.dark .lb-module .confirm-modal__message,
+html.dark .lb-module .lak-queue-status {
+  color: var(--muted);
+}
+
+html.dark .lb-module .confirm-modal__btn--cancel {
+  border-color: var(--rule);
+  color: var(--ink);
+}
+
+html.dark .lb-module .lak-queue-overlay {
+  background: rgb(15 17 21 / 0.7);
+  color: var(--ink);
+}
+
+html.dark .lb-module .lak-annotator__error {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, var(--ground));
+  color: var(--ink);
+}
