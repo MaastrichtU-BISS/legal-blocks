@@ -59,7 +59,9 @@ localhost and is not a public HTTPS deployment.
    ```
 
 2. Open <http://localhost:7788>, create a project, and open it in the composer.
-3. Drag blocks from the catalogue onto the board. For a pipeline, drop each
+3. Press **Build from blueprint** to click a path through the graph of every
+   connection blocks can make (the picks decide whether it needs a database),
+   or drag blocks from the catalogue onto the board. For a pipeline, drop each
    one where it belongs in the data flow: left of a block to feed it, right of
    it to read from it. An arrow shows two blocks join up, and exporting lists
    anything that does not. For an application with persistent data, add the
