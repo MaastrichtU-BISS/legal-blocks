@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // The middle of the composer, where blocks are dropped.
 //
-// In a pipeline, where a block lands is where it goes in the line: the nearest
-// block decides, before it when dropped on its left, after it on its right
-// (see dropPosition). A coral bar shows the place while dragging. In a
-// workspace there is no order, so a drop anywhere puts the tool on the ring.
-// Nothing is refused here; export says what does not join up.
+// Where a block lands is where it goes in the line: the nearest block decides,
+// before it when dropped on its left, after it on its right (see
+// dropPosition). A coral bar shows the place while dragging. Both kinds of
+// platform are drawn as the same line; one with a database says so above it,
+// and there the order is kept but changes nothing. Nothing is refused here;
+// export says what does not join up.
 
 import { computed, ref } from "vue";
+import ModuleIcon from "./ModuleIcon.vue";
 import PipelineFlow from "./PipelineFlow.vue";
-import WorkspaceRing from "./WorkspaceRing.vue";
 import { insertionIndex, markerAt, type Box } from "../composables/dropPosition";
 import { useBoardDrag } from "../composables/useBoardDrag";
 import type { Step } from "../composables/usePlatformDraft";
@@ -53,7 +54,7 @@ function onDragOver(e: DragEvent) {
   if (!dragged.value) return;
   e.preventDefault();
   over.value = true;
-  if (props.stored || dragged.value.from === "sign-in") {
+  if (dragged.value.from === "sign-in") {
     target.value = null;
     return;
   }
@@ -72,10 +73,10 @@ function onDrop(e: DragEvent) {
   const what = dragged.value;
   if (!what) return;
   e.preventDefault();
-  const at = props.stored ? props.steps.length : (target.value ?? props.steps.length);
+  const at = target.value ?? props.steps.length;
   if (what.from === "sign-in") emit("addLogin");
   else if (what.from === "palette") emit("insert", what.moduleId, at);
-  else if (!props.stored) emit("move", what.index, at);
+  else emit("move", what.index, at);
   over.value = false;
   target.value = null;
   end();
@@ -97,8 +98,8 @@ const marker = computed(() => (target.value === null ? null : markerAt(target.va
       <h3>{{ stored ? "Empty application" : "No steps yet" }}</h3>
       <p>
         <template v-if="stored">
-          Drag the tools this application should have here from the left. They do not connect
-          to each other: everything reaches the same database.
+          Drag the tools this application should have here from the left. They all read and
+          write the same database, so their order does not matter.
         </template>
         <template v-else>
           Drag blocks here from the left. Drop one to the left of another to feed it, to the
@@ -108,18 +109,13 @@ const marker = computed(() => (target.value === null ? null : markerAt(target.va
       <p class="muted small">Tip: select a block in the list and press <kbd>Enter</kbd> to add it at the end.</p>
     </div>
 
-    <WorkspaceRing
-      v-else-if="stored"
-      :steps="steps"
-      :selected="selected"
-      :login="login"
-      @select="emit('select', $event)"
-      @remove="emit('remove', $event)"
-      @remove-login="emit('removeLogin')"
-    />
+    <p v-if="stored && (steps.length || login)" class="kind">
+      <ModuleIcon name="database" :size="14" /> With database: every block reads and writes the same store, so
+      the order does not matter.
+    </p>
 
     <PipelineFlow
-      v-else
+      v-if="steps.length || login"
       :steps="steps"
       :joined="joined"
       :selected="selected"
@@ -177,6 +173,19 @@ const marker = computed(() => (target.value === null ? null : markerAt(target.va
 
 .small {
   font-size: 0.85rem;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0 0 var(--space-md);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.kind :deep(svg) {
+  color: var(--accent-live);
 }
 
 .marker {

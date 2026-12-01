@@ -99,25 +99,23 @@ export function usePlatformDraft(registry: Ref<Registry>) {
   }
 
   /**
-   * Turning storage on and off, which starts the board again.
-   *
-   * The two kinds are not two settings on one design — they are two different
-   * things to build. A chain of steps that feed each other is not a set of
-   * tools around a database, and carrying one over into the other leaves an
-   * arrangement that means nothing in the kind it now claims to be. So the
-   * modules go, and the confirmation is there because that is somebody's work.
+   * Turning the database on and off. The board is the same line either way,
+   * so the blocks stay; a block that only works in the other kind is listed
+   * when exporting, like anything else that does not fit.
    */
   function toggleStorage() {
-    if (
-      pipeline.value.nodes.length > 0 &&
-      !confirm("Switching clears the modules you have added. Continue?")
-    ) {
-      return;
-    }
-    const next: Kind = stored.value ? "pipeline" : "workspace";
-    pipeline.value = { ...blank(), name: pipeline.value.name, kind: next, login: pipeline.value.login };
-    selected.value = null;
+    pipeline.value = { ...pipeline.value, kind: stored.value ? "pipeline" : "workspace" };
     problem.value = "";
+  }
+
+  /**
+   * Replaces the board with a design built elsewhere (the blueprint): these
+   * modules in this order, sign-in or not, kept or not.
+   */
+  function adopt(modules: Manifest[], login: boolean, kind: Kind) {
+    pipeline.value = { ...blank(), name: pipeline.value.name, kind, login: login || undefined };
+    for (const m of modules) insert(m);
+    selected.value = null;
   }
 
   function startOver() {
@@ -145,6 +143,7 @@ export function usePlatformDraft(registry: Ref<Registry>) {
     insert,
     remove,
     move,
+    adopt,
     toggleStorage,
     startOver,
   };

@@ -1,13 +1,16 @@
 <script setup lang="ts">
-// A pipeline is a line: each card reads what the one before it made, so they
-// are drawn in order. An arrow joins two cards only when the second reads what
-// the first produces; where it does not, there is a gap and the export lists
-// why. It wraps, because a chain of six on a laptop is not one row.
+// The board's line of blocks, for both kinds of platform. Each card is drawn
+// in the order placed. An arrow joins two cards only when the second reads
+// what the first produces; where it does not, there is a gap (and, in a
+// pipeline, the export lists why). It wraps, because six cards on a laptop are
+// not one row. In a database platform the order changes nothing, but the
+// arrows still show which tools work on which tools' data.
 //
+// Sign-in is a block like the others and always leads the line, because it is
+// the first thing anyone meets. It passes no data on, so no arrow follows it.
 // Cards are dragged to move them; the board decides where they land.
 
 import StepCard from "./StepCard.vue";
-import SignInCard from "./SignInCard.vue";
 import { useBoardDrag } from "../composables/useBoardDrag";
 import type { Step } from "../composables/usePlatformDraft";
 
@@ -24,6 +27,12 @@ const emit = defineEmits<{ select: [id: string]; remove: [i: number]; removeLogi
 
 const { dragged, start, end } = useBoardDrag();
 
+/** Sign-in drawn as a step: it has no package and no settings. */
+const signIn: Step = {
+  node: { id: "sign-in", module: "sign-in", label: "Sign-in" },
+  manifest: { id: "sign-in", name: "Sign-in", icon: "user" } as Step["manifest"],
+};
+
 function gapTitle(i: number): string {
   const before = props.steps[i - 1]?.node.label ?? "the step before";
   return `${props.steps[i]?.node.label ?? "This step"} does not read what ${before} produces`;
@@ -33,8 +42,8 @@ function gapTitle(i: number): string {
 <template>
   <div class="flow">
     <template v-if="login">
-      <SignInCard @remove="emit('removeLogin')" />
-      <span v-if="steps.length" class="arrow">→</span>
+      <StepCard :step="signIn" :selected="false" remove-title="Remove sign-in" @remove="emit('removeLogin')" />
+      <span v-if="steps.length" class="gap" title="Sign-in passes no data on" />
     </template>
     <template v-for="(step, i) in steps" :key="step.node.id">
       <!-- The type is the reason two steps join; no type, no arrow. -->

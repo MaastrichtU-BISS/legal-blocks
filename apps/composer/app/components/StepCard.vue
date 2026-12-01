@@ -1,12 +1,11 @@
 <script setup lang="ts">
-// One module on the board. The same card in both layouts, so a step looks like
-// a step whether it is in a line or on a ring.
+// One block on the board: a module, or Sign-in, which is drawn the same way.
 
 import ModuleIcon from "./ModuleIcon.vue";
 import type { Step } from "../composables/usePlatformDraft";
 
 // removable defaults to true explicitly: Vue turns an omitted boolean prop into
-// false, which left every card on the workspace ring with a disabled ×.
+// false, which would leave a card that never passes it with a disabled ×.
 withDefaults(
   defineProps<{
     step: Step;
@@ -89,9 +88,8 @@ const emit = defineEmits<{ select: []; remove: [] }>();
   color: inherit;
 }
 
-/* `translate`, not `transform`: on the workspace ring the card is centred on
-   its point with transform, and replacing that on hover moved the card out
-   from under the cursor, which ended the hover and moved it back. */
+/* `translate`, not `transform`, so a parent that positions the card with
+   transform keeps it under the cursor while it lifts. */
 .card:hover {
   translate: 0 -1px;
   border-color: var(--accent-interactive);
