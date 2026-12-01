@@ -59,9 +59,11 @@ localhost and is not a public HTTPS deployment.
    ```
 
 2. Open <http://localhost:7788>, create a project, and open it in the composer.
-3. Add modules from the catalogue. For a pipeline, arrange them in data-flow
-   order; for an application with persistent data, enable storage and add the
-   tools the people using it need.
+3. Drag blocks from the catalogue onto the board. For a pipeline, drop each
+   one where it belongs in the data flow: left of a block to feed it, right of
+   it to read from it. An arrow shows two blocks join up, and exporting lists
+   anything that does not. For an application with persistent data, add the
+   database and drop in the tools the people using it need.
 4. Configure module settings and credentials. Secret fields are kept out of the
    application definition and placed in `credentials.json` in the export.
 5. Export and unzip the package, then run:

@@ -118,9 +118,12 @@ npm run dev:composer
 
 Then open <http://localhost:7788>.
 
-Create a project, open it in the composer, and add modules from the left. For a
-one-session pipeline, connect **Search documents → Explore documents**. For a
-persistent annotation application, enable storage and add **Import documents**,
+Create a project, open it in the composer, and drag blocks from the left onto
+the board. In a pipeline, where you drop a block is where it goes: to the left of
+another block to feed it, to the right to read from it; an arrow shows the two
+join up, and **Export platform** lists anything that does not. For a
+one-session pipeline, place **Search documents → Explore documents**. For a
+persistent annotation application, add the database and drag in **Import documents**,
 **Annotate**, and **Agreement metrics**; when it runs, upload documents, create
 a labelset and task, then assign annotators. Configure required module settings
 and press **Export platform**. You get a small zip:

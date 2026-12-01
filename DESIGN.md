@@ -158,7 +158,8 @@ Scale: display 32–56px / 700 (56px only on the landing hero); section heads 24
 - **Press:** buttons move down 1px.
 - **Focus:** an instant 2px teal outline, 2px offset, on every focusable element; never transitioned.
 - **Empty states:** centered headline + guidance + shortcut hint; never a bare "no data".
-- **Keyboard:** Escape deselects; arrow keys move between steps in a pipeline.
+- **Keyboard:** Escape deselects; arrow keys move between steps in a pipeline, and Alt + arrow moves the chosen step; Enter on a block in the palette adds it at the end.
+- **Drag and drop (composer):** blocks are dragged from the palette onto the board; there are no Add buttons. In a pipeline the nearest block decides the place (left of it = before, right = after), shown by a 2px coral bar; the board takes a dashed teal outline while something is over it. On a touch screen a tap adds at the end.
 - **Respects prefers-reduced-motion:** all animation disabled; static indicators remain.
 
 ## Decisions Log
@@ -169,3 +170,4 @@ Scale: display 32–56px / 700 (56px only on the landing hero); section heads 24
 | 2026-11-17 | Hallmark polish: tokens moved to `layers/base/app/assets/tokens.css`; deeper coral fill and teal for AA contrast; field edge token; Cabinet Grotesk from Fontshare; labels in DM Sans sentence case; focus as an instant 2px teal outline; disabled shown by fill, ink and cursor | The audit found white on coral at 3.5:1, the display face never loading, and `--danger` resolving to nothing in light mode |
 | 2026-11-17 | Removed contradictions: soft 8/12/16px corners (not 2px), DM Sans sentence-case labels (not mono), coral for primary action and chosen state as well as the pipeline, teal focus (not blue), real hover colours, Nuxt 4, content widths, connector and pulse marked as planned | The doc described an earlier "Living Paper Schematic" direction in places; it now describes what ships |
 | 2026-11-30 | Modules take the platform's colours through themes in `layers/base/app/assets/themes/`; the workspace shell's styles sit in `@layer shell`, so a module's own styles always win over it. Annotate, Agreement metrics and Import documents get a real dark theme. The query builder and the case-law visualizer show as a light, rounded panel in dark mode | The shell's button rules were overriding modules (teal on teal). The two big modules hard-code a light palette throughout; restating it for dark mode would be dozens of overrides that break on every package update. The light panel is a deliberate exception until those packages support dark mode |
+| 2026-12-01 | Composer blocks are dragged onto the board instead of added with buttons; anything may go anywhere, and only Export checks that the blocks join up (the list appears on the first try to export). An arrow is drawn only between blocks that join | Building is easier on a board that does not refuse each move; the missing arrow shows a bad join where it is, and the export list says why |
