@@ -10,10 +10,11 @@ import { computed, onBeforeUnmount, onMounted, ref, toRef } from "vue";
 import ConfigForm from "./ConfigForm.vue";
 import ModulePalette from "./ModulePalette.vue";
 import Board from "./Board.vue";
+import BlueprintModal from "./BlueprintModal.vue";
 import { usePlatformDraft } from "../composables/usePlatformDraft";
 import ThemeToggle from "@base/components/ThemeToggle.vue";
 import { exportPipeline } from "@base/api";
-import type { Registry } from "@legal-blocks/manifest";
+import type { Kind, Manifest, Registry } from "@legal-blocks/manifest";
 import { appliesIn as fieldAppliesIn } from "@legal-blocks/manifest";
 import { fieldShown } from "@legal-blocks/manifest";
 
@@ -34,6 +35,7 @@ const {
   insert,
   remove,
   move,
+  adopt,
   toggleStorage,
   startOver,
 } = usePlatformDraft(toRef(props, "registry"));
@@ -41,6 +43,15 @@ const {
 if (props.initialName) pipeline.value.name = props.initialName;
 
 const status = ref("");
+const blueprint = ref(false);
+
+/** The blueprint's path becomes the board, after asking if that replaces work. */
+function fromBlueprint(chosen: Manifest[], login: boolean, chosenKind: Kind) {
+  if ((steps.value.length || pipeline.value.login) && !confirm("Replace what is on the board with this design?")) return;
+  adopt(chosen, login, chosenKind);
+  triedExport.value = false;
+  blueprint.value = false;
+}
 
 /**
  * Whether to show what keeps the board from exporting. Not while arranging:
@@ -127,6 +138,7 @@ async function doExport() {
       <span class="platform-name">{{ pipeline.name || "Untitled platform" }}</span>
 
       <div class="row modes">
+        <button @click="blueprint = true">Build from blueprint</button>
         <span class="muted">{{ stored ? "With database" : "Without database" }}</span>
         <button :class="{ primary: !stored }" @click="toggleStorage">
           {{ stored ? "Remove database" : "Add database" }}
@@ -193,6 +205,7 @@ async function doExport() {
         <p v-else class="muted small">Select a step to configure it.</p>
       </section>
     </div>
+    <BlueprintModal v-if="blueprint" :registry="registry" @close="blueprint = false" @choose="fromBlueprint" />
   </div>
 </template>
 

@@ -1,0 +1,47 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import type { Registry } from "@legal-blocks/manifest";
+import { loadRegistry } from "../../../packages/manifest/src/registry-fs";
+import { blueprintGraph, kindFor, nextChoices, SIGN_IN } from "../app/composables/blueprint";
+
+let reg: Registry;
+beforeAll(async () => {
+  reg = await loadRegistry(fileURLToPath(new URL("../../../registry", import.meta.url)));
+});
+
+describe("the blueprint graph", () => {
+  it("draws an arrow wherever one module feeds another", () => {
+    const { edges } = blueprintGraph(reg);
+    const has = (from: string, to: string) => edges.some((e) => e.from === from && e.to === to);
+    expect(has("vue-legal-docs-import", "legal-annotation-kit")).toBe(true);
+    expect(has("vue-legal-query-builder", "legal-blocks-full-text")).toBe(true);
+    expect(has("legal-blocks-full-text", "legal-annotation-kit")).toBe(true);
+    expect(has("vue-legal-ml-builder", "vue-fair-publisher")).toBe(true);
+    expect(has("vue-legal-query-builder", "legal-annotation-kit")).toBe(false);
+    expect(edges.some((e) => e.from === e.to)).toBe(false);
+  });
+
+  it("puts each module right of everything that can feed it", () => {
+    const { nodes, edges } = blueprintGraph(reg);
+    const rank = new Map(nodes.map((n) => [n.id, n.rank]));
+    for (const e of edges) expect(rank.get(e.to)!).toBeGreaterThan(rank.get(e.from)!);
+    expect(rank.get(SIGN_IN)).toBe(0);
+    expect(rank.get("vue-legal-docs-import")).toBe(0);
+  });
+
+  it("offers a path: first a starting module, then only what the last one feeds", () => {
+    const graph = blueprintGraph(reg);
+    const first = nextChoices(graph, []);
+    expect(first.has("vue-legal-docs-import")).toBe(true);
+    expect(first.has("legal-annotation-kit")).toBe(false);
+    expect(first.has(SIGN_IN)).toBe(false);
+    expect([...nextChoices(graph, ["vue-legal-docs-import"])].sort()).toEqual(["legal-annotation-kit", "vue-legal-ml-builder"]);
+    expect([...nextChoices(graph, ["vue-legal-docs-import", "legal-annotation-kit"])]).toEqual(["vue-iaa-metrics"]);
+  });
+
+  it("needs a database when a picked module only works with one", () => {
+    const m = (id: string) => reg.modules[id]!;
+    expect(kindFor([m("vue-legal-docs-import"), m("legal-annotation-kit")])).toBe("pipeline");
+    expect(kindFor([m("vue-legal-docs-import"), m("vue-legal-ml-builder")])).toBe("workspace");
+  });
+});
