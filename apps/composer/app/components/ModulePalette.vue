@@ -1,36 +1,58 @@
 <script setup lang="ts">
-// Everything that can go into a platform, with storage at the top.
+// Everything that can go into a platform. Blocks are dragged onto the board;
+// where they are dropped is where they go. Any block may be dragged at any
+// time: whether the board joins up is checked when exporting.
 //
-// Storage is first because it changes what everything under it means: which
-// modules are offered, whether they connect, and what the middle of the screen
-// draws. Sign-in comes next. Neither is a registry module — they have no
-// package and nothing to mount; they are capabilities the platform provides.
+// Sign-in is first because it is part of every platform that has it. It is not
+// a registry module (no package, nothing to mount) but it is dragged the same
+// way. Enter on a block adds it at the end, for whoever is not using a mouse,
+// and so does a tap on a touch screen, where browsers do not drag.
 
 import ModuleIcon from "./ModuleIcon.vue";
+import { useBoardDrag } from "../composables/useBoardDrag";
 import type { Manifest } from "@legal-blocks/manifest";
 
 defineProps<{
   modules: Manifest[];
-  stored: boolean;
   login: boolean;
-  canAppend: (m: Manifest) => boolean;
-  whyNot: (m: Manifest) => string;
+  onBoard: (m: Manifest) => boolean;
 }>();
 
-const emit = defineEmits<{ add: [m: Manifest]; toggleStorage: []; toggleLogin: [] }>();
+const emit = defineEmits<{ add: [m: Manifest]; addLogin: [] }>();
+const { start, end } = useBoardDrag();
+
+/** A finger, not a mouse: no drag-and-drop there, so a tap adds. */
+const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
+function ports(m: Manifest): string {
+  const reads = m.inputs?.find((p) => p.required)?.type;
+  const makes = m.outputs?.[0]?.type;
+  return [reads && `reads ${reads}`, makes && `makes ${makes}`].filter(Boolean).join(" · ");
+}
 </script>
 
 <template>
   <section class="palette">
-    <h2>Available</h2>
+    <h2>Blocks</h2>
+    <p class="muted small lead">Drag a block onto the board.</p>
 
-    <div class="module" :class="{ on: login }">
+    <div
+      class="module"
+      :class="{ placed: login }"
+      :draggable="!login"
+      :tabindex="login ? -1 : 0"
+      role="button"
+      :aria-disabled="login"
+      :aria-label="login ? 'Sign-in, on the board' : 'Sign-in: drag onto the board, or press Enter to add'"
+      @dragstart="start({ from: 'sign-in' }, $event)"
+      @dragend="end"
+      @keydown.enter.prevent="!login && emit('addLogin')"
+      @click="touch && !login && emit('addLogin')"
+    >
       <div class="row">
         <span class="ico"><ModuleIcon name="user" /></span>
         <strong>Sign-in</strong>
-        <button :class="{ primary: !login }" @click="emit('toggleLogin')">
-          {{ login ? "Remove" : "Add" }}
-        </button>
+        <span v-if="login" class="placed-note">On the board</span>
       </div>
       <p class="muted small">
         People create an account with their email and a password before they can use the
@@ -38,18 +60,30 @@ const emit = defineEmits<{ add: [m: Manifest]; toggleStorage: []; toggleLogin: [
       </p>
     </div>
 
-    <div v-for="m in modules" :key="m.id" class="module">
+    <div
+      v-for="m in modules"
+      :key="m.id"
+      class="module"
+      :class="{ placed: onBoard(m) }"
+      :draggable="!onBoard(m)"
+      :tabindex="onBoard(m) ? -1 : 0"
+      role="button"
+      :aria-disabled="onBoard(m)"
+      :aria-label="onBoard(m) ? `${m.name}, on the board` : `${m.name}: drag onto the board, or press Enter to add`"
+      @dragstart="start({ from: 'palette', moduleId: m.id }, $event)"
+      @dragend="end"
+      @keydown.enter.prevent="!onBoard(m) && emit('add', m)"
+      @click="touch && !onBoard(m) && emit('add', m)"
+    >
       <div class="row">
         <span class="ico"><ModuleIcon :name="m.icon" /></span>
         <strong>{{ m.name }}</strong>
         <span v-if="m.storage" class="db-badge" title="Stores data in the database when persistent storage is on">
           <ModuleIcon name="database" :size="12" /> DB
         </span>
-        <button :disabled="!canAppend(m)" :title="canAppend(m) ? '' : whyNot(m)" @click="emit('add', m)">
-          Add
-        </button>
+        <span v-if="onBoard(m)" class="placed-note">On the board</span>
       </div>
-      <p v-if="!canAppend(m)" class="hint small">{{ whyNot(m) }}</p>
+      <p v-if="ports(m)" class="ports">{{ ports(m) }}</p>
       <p class="muted small">{{ m.description }}</p>
     </div>
   </section>
@@ -87,38 +121,58 @@ h2 {
   align-items: center;
 }
 
-.module .row button {
-  margin-left: auto;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 13px;
-  padding: 8px 12px;
+/* A block to pick up: it lifts and takes a teal edge on hover, like a node. */
+.module {
+  cursor: grab;
   border-radius: var(--radius-sm, 8px);
-  border: 1px solid var(--accent-interactive);
-  background: var(--accent-interactive);
-  color: var(--on-accent);
+  padding: var(--space-sm, 0.5rem);
+  margin-inline: calc(-1 * var(--space-sm, 0.5rem));
+  border: 1px solid transparent;
+  transition: translate 120ms ease-out, border-color 120ms ease-out;
+}
+
+.module:hover:not(.placed) {
+  translate: 0 -1px;
+  border-color: var(--accent-interactive);
+  background: var(--ground);
+}
+
+.module:active:not(.placed) {
+  cursor: grabbing;
+}
+
+.module:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.module.placed {
+  cursor: default;
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .module:hover:not(.placed) {
+    translate: none;
+  }
+}
+
+.placed-note {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
   white-space: nowrap;
 }
 
-.module .row button:hover:not(:disabled) {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--ground);
+.lead {
+  margin: calc(-1 * var(--space-sm, 0.5rem)) 0 var(--space-md, 1rem);
+  font-size: 12px;
 }
 
-.module .row button:disabled {
-  background: var(--disabled-fill);
-  border-color: var(--disabled-fill);
-  color: var(--disabled-ink);
-  cursor: not-allowed;
-}
-
-.module.on strong::after {
-  content: ", on";
-  color: var(--accent-interactive);
-  font-weight: 600;
-  font-family: var(--font-body);
-  font-size: 13px;
+.module .ports {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .module p {
@@ -144,14 +198,6 @@ h2 {
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm, 8px);
   padding: 0 4px;
-}
-
-.hint {
-  margin: 0.2rem 0 0;
-  font-size: 12px;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  line-height: 1.4;
 }
 
 .small {

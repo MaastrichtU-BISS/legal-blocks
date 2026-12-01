@@ -1,48 +1,32 @@
 <script setup lang="ts">
 // A pipeline is a line: each card reads what the one before it made, so they
-// are drawn in order and joined by an arrow. It wraps, because a chain of six
-// on a laptop is not one row.
+// are drawn in order. An arrow joins two cards only when the second reads what
+// the first produces; where it does not, there is a gap and the export lists
+// why. It wraps, because a chain of six on a laptop is not one row.
+//
+// Cards are dragged to move them; the board decides where they land.
 
-import { ref } from "vue";
 import StepCard from "./StepCard.vue";
 import SignInCard from "./SignInCard.vue";
+import { useBoardDrag } from "../composables/useBoardDrag";
 import type { Step } from "../composables/usePlatformDraft";
 
-defineProps<{
+const props = defineProps<{
   steps: Step[];
+  /** joined[i]: whether step i reads what step i - 1 produces. */
+  joined: boolean[];
   selected: string | null;
   /** Sign-in is always the first thing anyone meets, so it leads the line. */
   login: boolean;
-  canRemove: (i: number) => boolean;
-  whyNotRemove: (i: number) => string;
 }>();
 
-const emit = defineEmits<{ select: [id: string]; remove: [i: number]; removeLogin: []; reorder: [from: number, to: number] }>();
+const emit = defineEmits<{ select: [id: string]; remove: [i: number]; removeLogin: [] }>();
 
-const dragFrom = ref<number | null>(null);
-const dragOver = ref<number | null>(null);
+const { dragged, start, end } = useBoardDrag();
 
-function onDragStart(i: number, e: DragEvent) {
-  dragFrom.value = i;
-  if (e.dataTransfer) {
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", String(i));
-  }
-}
-function onDragOver(i: number, e: DragEvent) {
-  e.preventDefault();
-  dragOver.value = i;
-}
-function onDrop(i: number) {
-  if (dragFrom.value !== null && dragFrom.value !== i) {
-    emit("reorder", dragFrom.value, i);
-  }
-  dragFrom.value = null;
-  dragOver.value = null;
-}
-function onDragEnd() {
-  dragFrom.value = null;
-  dragOver.value = null;
+function gapTitle(i: number): string {
+  const before = props.steps[i - 1]?.node.label ?? "the step before";
+  return `${props.steps[i]?.node.label ?? "This step"} does not read what ${before} produces`;
 }
 </script>
 
@@ -53,30 +37,25 @@ function onDragEnd() {
       <span v-if="steps.length" class="arrow">→</span>
     </template>
     <template v-for="(step, i) in steps" :key="step.node.id">
+      <!-- The type is the reason two steps join; no type, no arrow. -->
+      <span v-if="i > 0 && joined[i]" class="arrow" :title="steps[i - 1]?.manifest?.outputs?.[0]?.type">→</span>
+      <span v-else-if="i > 0" class="gap" :title="gapTitle(i)" />
       <div
         class="step-wrap"
-        :class="{ dragging: dragFrom === i, 'drag-over': dragOver === i }"
+        :class="{ dragging: dragged?.from === 'board' && dragged.index === i }"
+        :data-step-index="i"
         draggable="true"
-        @dragstart="onDragStart(i, $event)"
-        @dragover="onDragOver(i, $event)"
-        @drop="onDrop(i)"
-        @dragend="onDragEnd"
+        @dragstart="start({ from: 'board', index: i }, $event)"
+        @dragend="end"
       >
         <StepCard
           :step="step"
           :selected="step.node.id === selected"
-          :removable="canRemove(i)"
-          :remove-title="canRemove(i) ? 'Remove this step' : whyNotRemove(i)"
+          remove-title="Remove this step"
           @select="emit('select', step.node.id)"
           @remove="emit('remove', i)"
         />
       </div>
-      <!-- The type is the reason these two can stand next to each other. -->
-      <span
-        v-if="i < steps.length - 1"
-        class="arrow"
-        :title="step.manifest?.outputs?.[0]?.type"
-      >→</span>
     </template>
   </div>
 </template>
@@ -91,7 +70,6 @@ function onDragEnd() {
 
 .step-wrap {
   cursor: grab;
-  transition: transform 120ms ease-out, opacity 120ms ease-out;
 }
 
 .step-wrap.dragging {
@@ -99,27 +77,10 @@ function onDragEnd() {
   cursor: grabbing;
 }
 
-.step-wrap.drag-over {
-  transform: scale(1.05);
-}
-
-.arrow {
-  color: var(--accent-live);
-  font-size: 1.2rem;
-  user-select: none;
-  font-family: var(--font-mono);
-}
-</style>
-
-<style scoped>
-.flow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.arrow {
+.arrow,
+.gap {
+  width: 1.2rem;
+  text-align: center;
   color: var(--accent-live);
   font-size: 1.2rem;
   user-select: none;

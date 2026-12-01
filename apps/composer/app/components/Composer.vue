@@ -9,8 +9,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRef } from "vue";
 import ConfigForm from "./ConfigForm.vue";
 import ModulePalette from "./ModulePalette.vue";
-import PipelineFlow from "./PipelineFlow.vue";
-import WorkspaceRing from "./WorkspaceRing.vue";
+import Board from "./Board.vue";
 import { usePlatformDraft } from "../composables/usePlatformDraft";
 import ThemeToggle from "@base/components/ThemeToggle.vue";
 import { exportPipeline } from "@base/api";
@@ -30,13 +29,11 @@ const {
   stored,
   steps,
   missing,
-  canAppend,
-  whyNot,
-  append,
-  canRemove,
-  whyNotRemove,
+  joined,
+  onBoard,
+  insert,
   remove,
-  reorder,
+  move,
   toggleStorage,
   startOver,
 } = usePlatformDraft(toRef(props, "registry"));
@@ -44,6 +41,14 @@ const {
 if (props.initialName) pipeline.value.name = props.initialName;
 
 const status = ref("");
+
+/**
+ * Whether to show what keeps the board from exporting. Not while arranging:
+ * a half-built board is not a mistake. From the first try to export until
+ * everything joins up again, it is shown and kept current.
+ */
+const triedExport = ref(false);
+const showMissing = computed(() => triedExport.value && missing.value.length > 0);
 
 // Keyboard shortcuts for the composer shell.
 function onKey(e: KeyboardEvent) {
@@ -55,7 +60,7 @@ function onKey(e: KeyboardEvent) {
     return;
   }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "e") {
-    if (steps.value.length > 0 && !missing.value.length) {
+    if (steps.value.length > 0) {
       doExport();
       e.preventDefault();
     }
@@ -64,10 +69,11 @@ function onKey(e: KeyboardEvent) {
   if (kind.value === "pipeline" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
     const idx = steps.value.findIndex((s) => s.node.id === selected.value);
     const next = e.key === "ArrowRight" ? idx + 1 : idx - 1;
-    if (next >= 0 && next < steps.value.length) {
-      selected.value = steps.value[next]!.node.id;
-      e.preventDefault();
-    }
+    if (idx < 0 || next < 0 || next >= steps.value.length) return;
+    // Alt moves the chosen step, the keyboard's way of dragging it.
+    if (e.altKey) move(idx, e.key === "ArrowRight" ? idx + 2 : idx - 1);
+    else selected.value = steps.value[next]!.node.id;
+    e.preventDefault();
   }
 }
 
@@ -95,6 +101,11 @@ const settingsFields = computed(() => {
 
 async function doExport() {
   problem.value = "";
+  triedExport.value = true;
+  if (missing.value.length) {
+    status.value = "";
+    return;
+  }
   status.value = "Building…";
   try {
     await exportPipeline(pipeline.value);
@@ -127,8 +138,7 @@ async function doExport() {
         <span v-if="status" class="muted">{{ status }}</span>
         <button
           class="primary"
-          :disabled="steps.length === 0 || missing.length > 0"
-          :title="missing.length ? 'Some tools have nothing to work on yet' : undefined"
+          :disabled="steps.length === 0"
           @click="doExport"
         >
           Export platform
@@ -138,63 +148,33 @@ async function doExport() {
     </header>
 
     <p v-if="problem" class="error pad">{{ problem }}</p>
-    <div v-if="missing.length" class="error pad missing" role="status">
+    <div v-if="showMissing" class="error pad missing" role="alert">
+      <p class="missing-head">Not ready to export yet:</p>
       <p v-for="m in missing" :key="m">{{ m }}</p>
     </div>
 
     <div class="columns">
       <ModulePalette
         :modules="modules"
-        :stored="stored"
         :login="!!pipeline.login"
-        :can-append="canAppend"
-        :why-not="whyNot"
-        @add="append"
-        @toggle-storage="toggleStorage"
-        @toggle-login="pipeline.login = !pipeline.login"
+        :on-board="onBoard"
+        @add="insert"
+        @add-login="pipeline.login = true"
       />
 
-      <section class="board">
-        <div v-if="steps.length === 0 && !pipeline.login" class="empty-state">
-          <h3>{{ stored ? "Empty application" : "No steps yet" }}</h3>
-          <p>
-            <template v-if="stored">
-              Add the tools this application should have from the left. They do not connect
-              to each other: everything reaches the same database.
-            </template>
-            <template v-else>
-              Add a starting step from the left. Steps can only be joined where the data
-              one produces is data the next can read.
-            </template>
-          </p>
-          <p class="muted small">
-            Tip: press <kbd>A</kbd> to add the first module, <kbd>?</kbd> for shortcuts.
-          </p>
-        </div>
-
-        <WorkspaceRing
-          v-else-if="stored"
-          :steps="steps"
-          :selected="selected"
-          :login="!!pipeline.login"
-          @select="selected = $event"
-          @remove="remove"
-          @remove-login="pipeline.login = false"
-        />
-
-        <PipelineFlow
-          v-else
-          :steps="steps"
-          :selected="selected"
-          :can-remove="canRemove"
-          :why-not-remove="whyNotRemove"
-          :login="!!pipeline.login"
-          @select="selected = $event"
-          @remove="remove"
-          @reorder="(from, to) => reorder(from, to)"
-          @remove-login="pipeline.login = false"
-        />
-      </section>
+      <Board
+        :steps="steps"
+        :joined="joined"
+        :selected="selected"
+        :stored="stored"
+        :login="!!pipeline.login"
+        @insert="(id, at) => insert(registry.modules[id]!, at)"
+        @move="move"
+        @add-login="pipeline.login = true"
+        @remove-login="pipeline.login = false"
+        @select="selected = $event"
+        @remove="remove"
+      />
 
       <section class="settings">
         <h2>Settings</h2>
@@ -304,7 +284,6 @@ header strong {
   }
 }
 
-.board,
 .settings {
   padding: var(--space-md, 1rem);
   overflow: auto;
@@ -321,12 +300,6 @@ h2 {
   color: var(--muted);
   margin: 0 0 var(--space-md, 0.8rem);
   font-weight: 600;
-}
-
-.board {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
 }
 
 .empty {
@@ -362,5 +335,9 @@ h2 {
 
 .missing p {
   margin: 0;
+}
+
+.missing-head {
+  font-weight: 600;
 }
 </style>

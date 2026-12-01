@@ -1,13 +1,13 @@
-// The platform being designed, and every rule about what may go in it.
+// The platform being designed, and what it would take to export it.
 //
-// Separate from the screens because it is the part with opinions. Which module
-// may be added, why one may not, whether a card can be closed without breaking
-// its neighbours, whether storage can be switched off — all of that is the
-// composer's actual subject, and none of it needs to know how anything looks.
+// Separate from the screens because it is the part with opinions. Any block
+// may go anywhere on the board; whether the result joins up is answered by
+// `missing` and `joined`, and only export insists on it. None of that needs to
+// know how anything looks.
 
 import { computed, ref, type Ref } from "vue";
 import type { Kind, Manifest, Node, Pipeline, Registry } from "@legal-blocks/manifest";
-import { canConnect, exportKind, notReady, supportsKind } from "@legal-blocks/manifest";
+import { exportKind, joins, notReady } from "@legal-blocks/manifest";
 import { configWithDefaults } from "@base/types";
 
 const blank = (): Pipeline => ({ version: 1, name: "", kind: "pipeline", nodes: [] });
@@ -45,51 +45,12 @@ export function usePlatformDraft(registry: Ref<Registry>) {
    */
   const missing = computed(() => notReady(pipeline.value, registry.value));
 
-  /** The type flowing out of the end of the chain, or null when it is empty. */
-  const tailType = computed(() => steps.value.at(-1)?.manifest?.outputs?.[0]?.type ?? null);
+  /** Which steps read what the step before them produces, for the arrows. */
+  const joined = computed(() => joins(pipeline.value, registry.value));
 
   /** One of each module per platform — nothing is scoped to a step. */
-  function already(m: Manifest): boolean {
+  function onBoard(m: Manifest): boolean {
     return pipeline.value.nodes.some((n) => n.module === m.id);
-  }
-
-  /**
-   * Whether a module can be added to the platform as it stands.
-   *
-   * Two different questions, because a platform is two different things.
-   *
-   * Without storage it is a chain: data flows from each step to the next, so a
-   * step can only be added where the one before it produces what this one
-   * reads.
-   *
-   * With storage there is no chain. Documents become datasets, a task names the
-   * dataset and labelset it uses, and the annotate step is opened against a task
-   * somebody chose — nothing travels between them. So the platform is a set of
-   * things it can do, and the only question is whether a module works with
-   * storage at all.
-   */
-  function canAppend(m: Manifest): boolean {
-    if (!supportsKind(m, kind.value)) return false;
-    if (already(m)) return false;
-    if (stored.value) return true;
-
-    const required = m.inputs?.find((p) => p.required);
-    if (!required) return tailType.value === null;
-    if (tailType.value === null) return false;
-    return canConnect(registry.value, tailType.value, required.type);
-  }
-
-  function whyNot(m: Manifest): string {
-    if (already(m)) return "Already part of this platform.";
-    if (!supportsKind(m, kind.value)) {
-      return stored.value
-        ? "Only useful when nothing is stored; with storage the data is already kept."
-        : "Needs somewhere to store things — add Workspace first.";
-    }
-    const required = m.inputs?.find((p) => p.required);
-    if (!required) return "Only a starting step can go first — this one produces its own data.";
-    if (tailType.value === null) return `Needs ${required.type} as input, but the chain is empty.`;
-    return `Needs ${required.type}, but the previous step produces ${tailType.value}.`;
   }
 
   function nextId(moduleId: string): string {
@@ -99,44 +60,22 @@ export function usePlatformDraft(registry: Ref<Registry>) {
     return `${base}${n}`;
   }
 
-  function append(m: Manifest) {
+  /**
+   * Puts a module on the board at a position, anywhere. Whether the result
+   * joins up is asked only at export (see `missing`): arranging first and
+   * tidying after is easier than a board that refuses each move.
+   */
+  function insert(m: Manifest, at = pipeline.value.nodes.length) {
+    if (onBoard(m)) return;
     const node: Node = {
       id: nextId(m.id),
       module: m.id,
       label: m.name,
       config: configWithDefaults(m, { id: "", module: m.id, label: "" }, kind.value),
     };
-    // Appending is the whole wiring: a step reads what the step before it
-    // produces, and canAppend has already established that this one can.
-    pipeline.value.nodes.push(node);
+    pipeline.value.nodes.splice(Math.max(0, Math.min(at, pipeline.value.nodes.length)), 0, node);
     selected.value = node.id;
     problem.value = "";
-  }
-
-  /**
-   * Whether a card can be closed without breaking what is left.
-   *
-   * In a workspace, always: nothing depends on anything. In a pipeline the step
-   * after this one reads what this one produces, so taking it out of the middle
-   * has to leave its neighbours able to meet. Refusing is better than removing
-   * and quietly leaving a chain that cannot run — or than deleting the rest of
-   * somebody's work to keep it tidy.
-   */
-  function canRemove(index: number): boolean {
-    if (stored.value) return true;
-    const after = steps.value[index + 1];
-    if (!after?.manifest) return true;
-
-    const required = after.manifest.inputs?.find((p) => p.required);
-    if (!required) return true;
-
-    const producing = steps.value[index - 1]?.manifest?.outputs?.[0]?.type;
-    return producing ? canConnect(registry.value, producing, required.type) : false;
-  }
-
-  function whyNotRemove(index: number): string {
-    const after = steps.value[index + 1];
-    return `${after?.node.label ?? "The next step"} reads what this step produces. Remove it first.`;
   }
 
   function remove(index: number) {
@@ -146,38 +85,17 @@ export function usePlatformDraft(registry: Ref<Registry>) {
   }
 
   /**
-   * Reorder a step. In a workspace anything goes; in a pipeline the chain has
-   * to keep connecting, so a move that would break a join is refused.
+   * Moves a step so it ends up before the step now at `before` (or last, when
+   * `before` is the length). Positions are counted before the step is lifted
+   * out, which is how a drop target sees them.
    */
-  function canReorder(from: number, to: number): boolean {
-    if (stored.value) return true;
+  function move(from: number, before: number) {
     const nodes = [...pipeline.value.nodes];
     const [moved] = nodes.splice(from, 1);
-    if (!moved) return false;
-    nodes.splice(to, 0, moved);
-    for (let i = 1; i < nodes.length; i++) {
-      const prev = registry.value.modules[nodes[i - 1]!.module]?.outputs?.[0]?.type;
-      const req = registry.value.modules[nodes[i]!.module]?.inputs?.find((p) => p.required)?.type;
-      if (req && !(prev && canConnect(registry.value, prev, req))) return false;
-      if (!req && prev) return false;
-    }
-    // First step must be a starter.
-    const first = registry.value.modules[nodes[0]!.module];
-    if (first?.inputs?.some((p) => p.required)) return false;
-    return true;
-  }
-
-  function reorder(from: number, to: number) {
-    if (!canReorder(from, to)) {
-      problem.value = "That order would break the chain — a step needs what the one before it produces.";
-      return false;
-    }
-    const nodes = [...pipeline.value.nodes];
-    const [moved] = nodes.splice(from, 1);
-    if (moved) nodes.splice(to, 0, moved);
+    if (!moved) return;
+    nodes.splice(before > from ? before - 1 : before, 0, moved);
     pipeline.value.nodes = nodes;
     problem.value = "";
-    return true;
   }
 
   /**
@@ -222,14 +140,11 @@ export function usePlatformDraft(registry: Ref<Registry>) {
     stored,
     steps,
     missing,
-    canAppend,
-    whyNot,
-    append,
-    canRemove,
-    whyNotRemove,
+    joined,
+    onBoard,
+    insert,
     remove,
-    reorder,
-    canReorder,
+    move,
     toggleStorage,
     startOver,
   };
