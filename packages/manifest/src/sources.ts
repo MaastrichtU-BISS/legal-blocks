@@ -58,9 +58,14 @@ const NOUNS: Record<string, string> = {
   "ml-artefacts@1": "trained datasets and models",
 };
 
+/** What a port type carries, in words: "documents" for corpus@1. */
+export function nounFor(type: string): string {
+  return NOUNS[type] ?? type;
+}
+
 /** "Annotate needs documents, but nothing here brings them in. Add Import documents." */
 export function describeUnmet(u: UnmetInput): string {
-  const what = NOUNS[u.port.type] ?? u.port.type;
+  const what = nounFor(u.port.type);
   const name = u.node.label || u.module.name;
   const add = u.providers.map((m) => m.name);
   const suggestion = add.length

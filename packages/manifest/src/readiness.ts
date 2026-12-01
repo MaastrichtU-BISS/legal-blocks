@@ -6,6 +6,7 @@ import type { Manifest, Registry } from "./manifest.js";
 import type { Node, Pipeline } from "./pipeline.js";
 import { requiresLogin } from "./pipeline.js";
 import { describeUnmet, unmetInputs } from "./sources.js";
+import { chainProblems } from "./chain.js";
 
 /** Modules that act as each person, in a platform where nobody signs in. */
 export function unmetSignIn(p: Pipeline, reg: Registry): { node: Node; module: Manifest }[] {
@@ -18,6 +19,7 @@ export function unmetSignIn(p: Pipeline, reg: Registry): { node: Node; module: M
 
 export function notReady(p: Pipeline, reg: Registry): string[] {
   return [
+    ...chainProblems(p, reg),
     ...unmetInputs(p, reg).map(describeUnmet),
     ...unmetSignIn(p, reg).map(
       ({ node, module }) =>

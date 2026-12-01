@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import type { Registry } from "../src/index.js";
-import { describeUnmet, exportKind, notReady, order, parsePipeline, requiresLogin, serviceIds, unmetInputs } from "../src/index.js";
+import { chainProblems, describeUnmet, exportKind, joins, notReady, order, parsePipeline, requiresLogin, serviceIds, unmetInputs } from "../src/index.js";
 import { loadRegistry } from "../src/registry-fs.js";
 
 const REGISTRY_DIR = fileURLToPath(new URL("../../../registry", import.meta.url));
@@ -259,5 +259,41 @@ describe("search to annotation", () => {
       reg,
     );
     expect(unmetInputs(p, reg)).toEqual([]);
+  });
+});
+
+describe("a board arranged freely, checked at export", () => {
+  const board = (kind: "pipeline" | "workspace", modules: string[]) => ({
+    version: 1,
+    name: "B",
+    kind,
+    nodes: modules.map((module, i) => ({ id: `n${i}`, module })),
+  });
+
+  it("joins a step to the one before it only when it reads what that one produces", () => {
+    const p = board("pipeline", ["vue-legal-query-builder", "vue-legal-docs-visualizer", "vue-legal-docs-import", "legal-annotation-kit"]);
+    expect(joins(p, reg)).toEqual([false, true, false, true]);
+  });
+
+  it("says why each join fails, in the board's own order", () => {
+    expect(chainProblems(board("pipeline", ["legal-annotation-kit", "vue-legal-docs-import"]), reg)).toEqual([
+      "Annotate needs documents to work on, so it cannot go first. Put a step that provides them before it.",
+      "Import documents starts a chain of its own, so it cannot follow Annotate. Move it to the start.",
+    ]);
+    expect(chainProblems(board("pipeline", ["vue-legal-query-builder", "legal-annotation-kit"]), reg)).toEqual([
+      "Annotate cannot read what Search documents produces: it needs documents.",
+    ]);
+    expect(chainProblems(board("pipeline", ["vue-legal-docs-import", "legal-annotation-kit"]), reg)).toEqual([]);
+  });
+
+  it("names a block that belongs in the other kind of platform", () => {
+    expect(chainProblems(board("pipeline", ["vue-legal-docs-import", "vue-legal-ml-builder"]), reg)).toEqual([
+      "Train models needs a database. Add the database, or remove it.",
+    ]);
+  });
+
+  it("is what keeps an export back, with the rest", () => {
+    expect(notReady(board("pipeline", ["legal-annotation-kit"]), reg)).toHaveLength(1);
+    expect(notReady(board("workspace", ["vue-legal-docs-import", "legal-annotation-kit"]), reg)).toEqual([]);
   });
 });
