@@ -235,3 +235,17 @@ describe("sending the same documents to train on twice", () => {
     expect(trainingSetTag("Documents #4", csv)).not.toBe(tag);
   });
 });
+
+describe("a Documents dataset as a training table, by chosen columns", () => {
+  it("names the table's columns after the task and fills them from the chosen ones", () => {
+    const { csv, columns } = documentsToCsv(
+      [
+        { name: "r1", full_text: "The tenant shall pay", metadata: { fields: { kind: "obligation", note: "x" } } },
+        { name: "r2", full_text: "The buyer may inspect", metadata: { fields: { kind: "permission" } } },
+      ],
+      { text: "text", label: "kind" },
+    );
+    expect(columns).toEqual(["text", "label"]);
+    expect(csv).toBe("text,label\nThe tenant shall pay,obligation\nThe buyer may inspect,permission\n");
+  });
+});

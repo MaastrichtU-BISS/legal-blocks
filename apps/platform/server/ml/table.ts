@@ -19,7 +19,15 @@ export function csvOf(columns: string[], rows: Record<string, unknown>[]): strin
   return lines.join("\n") + "\n";
 }
 
-export function documentsToCsv(rows: DocumentRow[]): { csv: string; columns: string[] } {
+/**
+ * `mapping`, when given, names the training table's columns and where each
+ * comes from: { text: "body", label: "kind" } trains on the body column as
+ * text and the kind column as label. Without it, every column as imported.
+ */
+export function documentsToCsv(
+  rows: DocumentRow[],
+  mapping?: Record<string, string>,
+): { csv: string; columns: string[] } {
   const extra: string[] = [];
   for (const row of rows) {
     const fields = (row.metadata?.["fields"] ?? {}) as Record<string, unknown>;
@@ -29,5 +37,8 @@ export function documentsToCsv(rows: DocumentRow[]): { csv: string; columns: str
   }
   const columns = ["text", ...extra];
   const table = rows.map((row) => ({ ...((row.metadata?.["fields"] ?? {}) as Record<string, unknown>), text: row.full_text }));
-  return { csv: csvOf(columns, table), columns };
+  if (!mapping) return { csv: csvOf(columns, table), columns };
+  const named = Object.keys(mapping);
+  const mapped = table.map((row) => Object.fromEntries(named.map((to) => [to, row[mapping[to]!]])));
+  return { csv: csvOf(named, mapped), columns: named };
 }
