@@ -7,12 +7,16 @@
 // a registry module (no package, nothing to mount) but it is dragged the same
 // way. Enter on a block adds it at the end, for whoever is not using a mouse,
 // and so does a tap on a touch screen, where browsers do not drag.
+//
+// Adapters (blocks that only convert one kind of data into another) are
+// listed apart and drawn like their pieces on the board, dashed.
 
+import { computed } from "vue";
 import ModuleIcon from "./ModuleIcon.vue";
 import { useBoardDrag } from "../composables/useBoardDrag";
 import type { Manifest } from "@legal-blocks/manifest";
 
-defineProps<{
+const props = defineProps<{
   modules: Manifest[];
   login: boolean;
   onBoard: (m: Manifest) => boolean;
@@ -20,6 +24,15 @@ defineProps<{
 
 const emit = defineEmits<{ add: [m: Manifest]; addLogin: [] }>();
 const { start, end } = useBoardDrag();
+
+const groups = computed(() => [
+  { title: "", list: props.modules.filter((m) => m.role !== "adapter") },
+  {
+    title: "Adapters",
+    note: "Pieces that turn one kind of data into another. Put one between two blocks that do not connect directly.",
+    list: props.modules.filter((m) => m.role === "adapter"),
+  },
+]);
 
 /** A finger, not a mouse: no drag-and-drop there, so a tap adds. */
 const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
@@ -60,32 +73,38 @@ function ports(m: Manifest): string {
       </p>
     </div>
 
-    <div
-      v-for="m in modules"
-      :key="m.id"
-      class="module"
-      :class="{ placed: onBoard(m) }"
-      :draggable="!onBoard(m)"
-      :tabindex="onBoard(m) ? -1 : 0"
-      role="button"
-      :aria-disabled="onBoard(m)"
-      :aria-label="onBoard(m) ? `${m.name}, on the board` : `${m.name}: drag onto the board, or press Enter to add`"
-      @dragstart="start({ from: 'palette', moduleId: m.id }, $event)"
-      @dragend="end"
-      @keydown.enter.prevent="!onBoard(m) && emit('add', m)"
-      @click="touch && !onBoard(m) && emit('add', m)"
-    >
-      <div class="row">
-        <span class="ico"><ModuleIcon :name="m.icon" /></span>
-        <strong>{{ m.name }}</strong>
-        <span v-if="m.storage" class="db-badge" title="Stores data in the database when persistent storage is on">
-          <ModuleIcon name="database" :size="12" /> DB
-        </span>
-        <span v-if="onBoard(m)" class="placed-note">On the board</span>
-      </div>
-      <p v-if="ports(m)" class="ports">{{ ports(m) }}</p>
-      <p class="muted small">{{ m.description }}</p>
-    </div>
+    <template v-for="g in groups" :key="g.title">
+      <template v-if="g.list.length">
+        <h2 v-if="g.title" class="group">{{ g.title }}</h2>
+        <p v-if="g.note" class="muted small lead">{{ g.note }}</p>
+        <div
+          v-for="m in g.list"
+          :key="m.id"
+          class="module"
+          :class="{ placed: onBoard(m), adapter: m.role === 'adapter' }"
+          :draggable="!onBoard(m)"
+          :tabindex="onBoard(m) ? -1 : 0"
+          role="button"
+          :aria-disabled="onBoard(m)"
+          :aria-label="onBoard(m) ? `${m.name}, on the board` : `${m.name}: drag onto the board, or press Enter to add`"
+          @dragstart="start({ from: 'palette', moduleId: m.id }, $event)"
+          @dragend="end"
+          @keydown.enter.prevent="!onBoard(m) && emit('add', m)"
+          @click="touch && !onBoard(m) && emit('add', m)"
+        >
+          <div class="row">
+            <span class="ico"><ModuleIcon :name="m.icon" /></span>
+            <strong>{{ m.name }}</strong>
+            <span v-if="m.storage" class="db-badge" title="Stores data in the database when persistent storage is on">
+              <ModuleIcon name="database" :size="12" /> DB
+            </span>
+            <span v-if="onBoard(m)" class="placed-note">On the board</span>
+          </div>
+          <p v-if="ports(m)" class="ports">{{ ports(m) }}</p>
+          <p class="muted small">{{ m.description }}</p>
+        </div>
+      </template>
+    </template>
   </section>
 </template>
 
@@ -155,6 +174,17 @@ h2 {
   .module:hover:not(.placed) {
     translate: none;
   }
+}
+
+.group {
+  margin-top: var(--space-lg, 1.5rem);
+}
+
+/* As on the board: an adapter is a dashed, lighter piece. */
+.module.adapter {
+  border: 1px dashed var(--accent-interactive);
+  background: var(--ground);
+  margin-bottom: var(--space-sm, 0.5rem);
 }
 
 .placed-note {

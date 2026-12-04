@@ -1,20 +1,25 @@
 <script setup lang="ts">
-// One block on the board: a module, or Sign-in, which is drawn the same way.
+// One block: a module, or Sign-in, which is drawn the same way. An adapter (a
+// block that only converts one kind of data into another) is a shorter,
+// lighter piece with a dashed edge, labelled as one.
 
 import ModuleIcon from "./ModuleIcon.vue";
 import type { Step } from "../composables/usePlatformDraft";
 
 // removable defaults to true explicitly: Vue turns an omitted boolean prop into
-// false, which would leave a card that never passes it with a disabled ×.
+// false, which would leave a card that never passes it without its ×.
 withDefaults(
   defineProps<{
     step: Step;
     selected: boolean;
-    /** False when closing this one would break what is left. */
+    /** Whether it has a ×. The blueprint's blocks do not. */
     removable?: boolean;
     removeTitle?: string;
+    variant?: "adapter";
+    /** Greyed and not clickable: the blueprint's blocks that cannot be picked now. */
+    disabled?: boolean;
   }>(),
-  { removable: true },
+  { removable: true, disabled: false },
 );
 
 const emit = defineEmits<{ select: []; remove: [] }>();
@@ -23,21 +28,24 @@ const emit = defineEmits<{ select: []; remove: [] }>();
 <template>
   <!-- The whole card is one button, so a keyboard user can reach and choose
        a step; the × stays a separate button beside it, never inside it. -->
-  <div class="card" :class="{ selected }">
+  <div class="card" :class="[variant, { selected, disabled }]">
     <button
       type="button"
       class="pick"
       :aria-pressed="selected"
+      :disabled="disabled"
       @click="emit('select')"
     >
-      <span class="ico"><ModuleIcon :name="step.manifest?.icon" :size="26" /></span>
-      <strong>{{ step.node.label }}</strong>
-      <span class="muted small">{{ step.manifest?.id }}</span>
+      <span class="ico"><ModuleIcon :name="step.manifest?.icon" :size="variant === 'adapter' ? 18 : 26" /></span>
+      <span class="names">
+        <strong>{{ step.node.label }}</strong>
+        <span class="muted small">{{ variant === "adapter" ? "adapter" : step.manifest?.id }}</span>
+      </span>
     </button>
     <button
+      v-if="removable"
       type="button"
       class="close"
-      :disabled="!removable"
       :title="removeTitle ?? 'Remove'"
       :aria-label="removeTitle ?? 'Remove'"
       @click.stop="emit('remove')"
@@ -107,6 +115,66 @@ const emit = defineEmits<{ select: []; remove: [] }>();
   }
 }
 
+.names {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+/* An adapter: shorter, lighter, dashed, laid out in a row. */
+.card.adapter {
+  border-style: dashed;
+  border-color: var(--accent-interactive);
+  background: var(--ground);
+  box-shadow: none;
+}
+
+.lb-ui .card.adapter .pick {
+  flex-direction: row;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+}
+
+.card.adapter .names {
+  align-items: flex-start;
+}
+
+.card.adapter strong {
+  font-size: 0.8125rem;
+}
+
+.card.adapter .small {
+  font-size: 0.75rem;
+}
+
+.card.selected.adapter {
+  border-style: solid;
+}
+
+.card.disabled {
+  background: var(--disabled-fill);
+  border-color: var(--disabled-fill);
+  color: var(--disabled-ink);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.card.disabled:hover {
+  translate: none;
+  border-color: var(--disabled-fill);
+}
+
+.card.disabled .ico,
+.card.disabled .small {
+  color: inherit;
+}
+
+.lb-ui .card .pick:disabled {
+  cursor: not-allowed;
+}
+
 .card strong {
   font-size: 0.9rem;
   line-height: 1.2;
@@ -156,9 +224,4 @@ const emit = defineEmits<{ select: []; remove: [] }>();
   color: var(--danger);
 }
 
-.close:disabled {
-  cursor: not-allowed;
-  background: var(--disabled-fill);
-  color: var(--disabled-ink);
-}
 </style>
