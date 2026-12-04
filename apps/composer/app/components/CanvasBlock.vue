@@ -1,22 +1,32 @@
 <script setup lang="ts">
 // One block on the canvas, where it was put, with the dots it connects by.
 //
-// The dot on the left is its input, the one on the right its output. While a
-// connection is being drawn, the input dot says whether it would take what is
-// coming: teal when it fits, a dashed coral ring when it would through an
-// adapter, faded when not. The card itself is dragged to move it; a press
-// without a drag still selects it.
+// The dot on the left is its input, the one on the right its output. On the
+// board (editable) the card is dragged to move it, the dots connect it, and
+// while a connection is being drawn the input dot says whether it would take
+// what is coming: teal when it fits, a dashed coral ring when it would through
+// an adapter, faded when not. In the blueprint (not editable) the dots only
+// show, and a click picks the block; its mark says whether it is picked, can
+// be picked next, or not.
+//
+// An adapter (a block that only converts) is drawn as a shorter, lighter
+// connector piece.
 
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import StepCard from "./StepCard.vue";
+import { heightOf, isAdapter } from "../composables/canvasGeometry";
 import type { Point, Step } from "../composables/usePlatformDraft";
 
 export type InputState = "fits" | "via" | "off" | null;
+export type Mark = "picked" | "next" | "off" | null;
 
 const props = defineProps<{
   step: Step;
   at: Point;
+  editable: boolean;
   selected: boolean;
+  mark: Mark;
+  badge?: string;
   hasInput: boolean;
   hasOutput: boolean;
   /** While connecting: what this block's input would make of it. */
@@ -35,12 +45,15 @@ const emit = defineEmits<{
   endConnect: [];
 }>();
 
+const adapter = computed(() => isAdapter(props.step.manifest));
+const height = computed(() => heightOf(props.step.manifest));
+
 /** Past this many pixels a press is a drag, not a click. */
 const THRESHOLD = 4;
 const dragging = ref(false);
 
 function onPointerDown(e: PointerEvent) {
-  if (e.button !== 0 || (e.target as HTMLElement).closest(".port, .close")) return;
+  if (!props.editable || e.button !== 0 || (e.target as HTMLElement).closest(".port, .close")) return;
   const start = { x: e.clientX, y: e.clientY };
   const origin = { ...props.at };
   let moved = false;
@@ -78,35 +91,45 @@ const inputTitle = () =>
 <template>
   <div
     class="block"
-    :class="{ dragging, adapter: step.manifest?.role === 'adapter' }"
-    :style="{ left: `${at.x}px`, top: `${at.y}px` }"
+    :class="[mark, { dragging, adapter, editable }]"
+    :style="{ left: `${at.x}px`, top: `${at.y}px`, height: `${height}px` }"
     @pointerdown="onPointerDown"
   >
-    <button
-      v-if="hasInput"
-      type="button"
-      class="port in"
-      :class="inputState"
-      :title="inputTitle()"
-      :aria-label="`${step.node.label}: input. ${inputTitle()}`"
-      @click.stop="emit('endConnect')"
-    />
+    <template v-if="hasInput">
+      <button
+        v-if="editable"
+        type="button"
+        class="port in"
+        :class="inputState"
+        :title="inputTitle()"
+        :aria-label="`${step.node.label}: input. ${inputTitle()}`"
+        @click.stop="emit('endConnect')"
+      />
+      <span v-else class="port in" aria-hidden="true" />
+    </template>
     <StepCard
       :step="step"
-      :selected="selected"
+      :selected="selected || mark === 'picked'"
+      :variant="adapter ? 'adapter' : undefined"
+      :removable="editable"
+      :disabled="mark === 'off'"
       :remove-title="step.node.id === 'sign-in' ? 'Remove sign-in' : 'Remove this block'"
       @select="emit('select')"
       @remove="emit('remove')"
     />
-    <button
-      v-if="hasOutput"
-      type="button"
-      class="port out"
-      :class="{ active: connectingFrom }"
-      :title="connectingFrom ? 'Choose an input to connect to, or press Escape' : 'Connect from here'"
-      :aria-label="`${step.node.label}: output. Connect from here`"
-      @click.stop="emit('startConnect')"
-    />
+    <template v-if="hasOutput">
+      <button
+        v-if="editable"
+        type="button"
+        class="port out"
+        :class="{ active: connectingFrom }"
+        :title="connectingFrom ? 'Choose an input to connect to, or press Escape' : 'Connect from here'"
+        :aria-label="`${step.node.label}: output. Connect from here`"
+        @click.stop="emit('startConnect')"
+      />
+      <span v-else class="port out" aria-hidden="true" />
+    </template>
+    <span v-if="badge" class="badge">{{ badge }}</span>
     <span v-if="inputState === 'via'" class="via">via {{ via }}</span>
   </div>
 </template>
@@ -114,6 +137,9 @@ const inputTitle = () =>
 <style scoped>
 .block {
   position: absolute;
+}
+
+.block.editable {
   cursor: grab;
   touch-action: none;
 }
@@ -123,10 +149,15 @@ const inputTitle = () =>
   z-index: 2;
 }
 
-/* Adapters only convert, so they are drawn as a lighter connector piece. */
-.block.adapter :deep(.card) {
-  border-style: dashed;
-  background: var(--ground);
+/* The card fills the block, so the dots sit at the middle of its edges. */
+.block :deep(.card) {
+  height: 100%;
+  min-height: 0;
+}
+
+/* Blueprint: what can be picked next has a teal edge; what cannot is greyed. */
+.block.next :deep(.card) {
+  border-color: var(--accent-interactive);
 }
 
 .port {
@@ -139,12 +170,15 @@ const inputTitle = () =>
   border: 2px solid var(--field-edge);
   border-radius: var(--radius-full);
   background: var(--ground);
-  cursor: crosshair;
   z-index: 1;
 }
 
+button.port {
+  cursor: crosshair;
+}
+
 /* A wider, invisible target around the small dot. */
-.port::after {
+button.port::after {
   content: "";
   position: absolute;
   inset: -9px;
@@ -159,7 +193,7 @@ const inputTitle = () =>
   right: -7px;
 }
 
-.port:hover,
+button.port:hover,
 .port.out.active {
   border-color: var(--accent-live);
   background: var(--accent-live);
@@ -185,6 +219,24 @@ const inputTitle = () =>
 .port:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+.badge {
+  position: absolute;
+  top: -0.6rem;
+  left: -0.6rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-full);
+  background: var(--accent-live-fill);
+  color: var(--on-accent);
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
 }
 
 .via {

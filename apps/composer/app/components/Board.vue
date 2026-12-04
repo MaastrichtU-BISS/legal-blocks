@@ -11,9 +11,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import type { Link, Manifest } from "@legal-blocks/manifest";
 import { inputOf } from "@legal-blocks/manifest";
-import CanvasBlock, { type InputState } from "./CanvasBlock.vue";
-import CanvasLinks from "./CanvasLinks.vue";
+import type { InputState } from "./CanvasBlock.vue";
+import CanvasView, { type CanvasItem } from "./CanvasView.vue";
 import ModuleIcon from "./ModuleIcon.vue";
+import { CARD_H, CARD_W, heightOf, inPoint, outPoint } from "../composables/canvasGeometry";
 import { useBoardDrag } from "../composables/useBoardDrag";
 import type { Point, Step } from "../composables/usePlatformDraft";
 
@@ -41,10 +42,6 @@ const emit = defineEmits<{
   remove: [id: string];
 }>();
 
-/** A card's size on the canvas (StepCard: 9.5rem × 6.5rem). */
-const CARD_W = 152;
-const CARD_H = 104;
-
 const { dragged, end } = useBoardDrag();
 const canvas = ref<HTMLElement | null>(null);
 const board = ref<HTMLElement | null>(null);
@@ -58,20 +55,25 @@ const signIn: Step = {
   manifest: { id: "sign-in", name: "Sign-in", icon: "user" } as Step["manifest"],
 };
 
-const posOf = (id: string): Point | undefined =>
-  id === "sign-in" ? props.signInAt : props.steps.find((s) => s.node.id === id)?.node.position;
+/** Everything on the board as the canvas draws it, Sign-in included. */
+const items = computed<CanvasItem[]>(() => [
+  ...(props.login ? [{ step: signIn, at: props.signInAt }] : []),
+  ...props.steps.map((s) => ({ step: s, at: s.node.position ?? { x: 0, y: 0 } })),
+]);
+
+const itemOf = (id: string) => items.value.find((i) => i.step.node.id === id);
 const outAt = (id: string) => {
-  const p = posOf(id);
-  return p && { x: p.x + CARD_W, y: p.y + CARD_H / 2 };
+  const i = itemOf(id);
+  return i && outPoint(i.at, i.step.manifest);
 };
 const inAt = (id: string) => {
-  const p = posOf(id);
-  return p && { x: p.x, y: p.y + CARD_H / 2 };
+  const i = itemOf(id);
+  return i && inPoint(i.at, i.step.manifest);
 };
 
 /** The canvas grows with what is on it, and is never smaller than the board. */
 const size = computed(() => {
-  const points = [...props.steps.map((s) => s.node.position ?? { x: 0, y: 0 }), ...(props.login ? [props.signInAt] : [])];
+  const points = items.value.map((i) => ({ x: i.at.x, y: i.at.y + heightOf(i.step.manifest) - CARD_H }));
   return {
     // The board's padding is 16px a side; the canvas fills what is inside it.
     width: Math.max(...points.map((p) => p.x + CARD_W + 200), (board.value?.clientWidth ?? 800) - 32),
@@ -168,6 +170,28 @@ function midOf(l: Link): Point | undefined {
 
 const nameOf = (id: string) => props.steps.find((s) => s.node.id === id)?.node.label ?? id;
 const misfits = computed(() => props.links.filter((l) => !props.fits(l)));
+
+const same = (a: Link | null, b: Link) => !!a && a.from === b.from && a.to === b.to;
+function linkClass(l: Link): string {
+  return `${props.fits(l) ? "fit" : "misfit"}${same(selectedLink.value, l) ? " selected" : ""}`;
+}
+
+function viaOf(id: string): string | undefined {
+  return connecting.value ? props.adaptersFor(connecting.value, id)[0]?.name : undefined;
+}
+
+// Sign-in is on the canvas like a block, but it is the pipeline's login flag.
+function onPick(id: string) {
+  if (id !== "sign-in") emit("select", id);
+}
+function onMove(id: string, to: Point) {
+  if (id === "sign-in") emit("moveLogin", to);
+  else emit("move", id, to);
+}
+function onRemove(id: string) {
+  if (id === "sign-in") emit("removeLogin");
+  else emit("remove", id);
+}
 </script>
 
 <template>
@@ -195,87 +219,58 @@ const misfits = computed(() => props.links.filter((l) => !props.fits(l)));
       <p class="muted small">Tip: select a block in the list and press <kbd>Enter</kbd> to add it.</p>
     </div>
 
-    <div
-      ref="canvas"
-      class="canvas"
-      :style="{ width: `${size.width}px`, height: `${size.height}px` }"
-      @pointermove="onPointerMove"
-      @click="onCanvasClick"
-    >
-      <CanvasLinks
+    <div ref="canvas" class="canvas" @pointermove="onPointerMove" @click="onCanvasClick">
+      <CanvasView
+        :items="items"
         :links="links"
-        :out-at="outAt"
-        :in-at="inAt"
-        :fits="fits"
-        :selected="selectedLink"
+        :link-class="linkClass"
+        editable
+        :selected="selected"
+        :input-state-of="inputState"
+        :via-of="viaOf"
+        :connecting-from="connecting"
         :drawing="drawing"
         :width="size.width"
         :height="size.height"
-        @select="(l) => { selectedLink = l; connecting = null; }"
-      />
-
-      <CanvasBlock
-        v-if="login"
-        :step="signIn"
-        :at="signInAt"
-        :selected="false"
-        :has-input="false"
-        :has-output="false"
-        :input-state="null"
-        :connecting-from="false"
-        @move="emit('moveLogin', $event)"
-        @remove="emit('removeLogin')"
-      />
-
-      <CanvasBlock
-        v-for="s in steps"
-        :key="s.node.id"
-        :step="s"
-        :at="s.node.position ?? { x: 0, y: 0 }"
-        :selected="s.node.id === selected"
-        :has-input="!!s.manifest?.inputs?.length"
-        :has-output="!!s.manifest?.outputs?.length"
-        :input-state="inputState(s.node.id)"
-        :via="connecting ? adaptersFor(connecting, s.node.id)[0]?.name : undefined"
-        :connecting-from="connecting === s.node.id"
-        @select="emit('select', s.node.id)"
-        @remove="emit('remove', s.node.id)"
-        @move="emit('move', s.node.id, $event)"
-        @start-connect="startConnect(s.node.id)"
-        @end-connect="endConnect(s.node.id)"
-      />
-
-      <!-- A link that does not fit says so where it is, and offers the fix. -->
-      <div
-        v-for="l in misfits"
-        :key="`hint-${l.from}-${l.to}`"
-        class="hint"
-        :style="{ left: `${midOf(l)?.x}px`, top: `${midOf(l)?.y}px` }"
-        @click.stop
+        @pick="onPick"
+        @move="onMove"
+        @remove="onRemove"
+        @start-connect="startConnect"
+        @end-connect="endConnect"
+        @select-link="(l) => { selectedLink = l; connecting = null; }"
       >
-        <span>{{ nameOf(l.from) }} cannot feed {{ nameOf(l.to) }} directly.</span>
-        <button
-          v-for="a in adaptersFor(l.from, l.to).slice(0, 1)"
-          :key="a.id"
-          type="button"
-          class="fix"
-          @click="emit('insertBetween', l, a)"
+        <!-- A link that does not fit says so where it is, and offers the fix. -->
+        <div
+          v-for="l in misfits"
+          :key="`hint-${l.from}-${l.to}`"
+          class="hint"
+          :style="{ left: `${midOf(l)?.x}px`, top: `${midOf(l)?.y}px` }"
+          @click.stop
         >
-          Put {{ a.name }} in between
-        </button>
-        <button type="button" class="drop" title="Remove this connection" @click="emit('disconnect', l)">×</button>
-      </div>
+          <span>{{ nameOf(l.from) }} cannot feed {{ nameOf(l.to) }} directly.</span>
+          <button
+            v-for="a in adaptersFor(l.from, l.to).slice(0, 1)"
+            :key="a.id"
+            type="button"
+            class="fix"
+            @click="emit('insertBetween', l, a)"
+          >
+            Put {{ a.name }} in between
+          </button>
+          <button type="button" class="drop" title="Remove this connection" @click="emit('disconnect', l)">×</button>
+        </div>
 
-      <div
-        v-if="selectedLink && fits(selectedLink) && midOf(selectedLink)"
-        class="hint selected-link"
-        :style="{ left: `${midOf(selectedLink)!.x}px`, top: `${midOf(selectedLink)!.y}px` }"
-        @click.stop
-      >
-        <button type="button" class="drop" @click="emit('disconnect', selectedLink!); selectedLink = null">
-          Remove connection
-        </button>
-      </div>
+        <div
+          v-if="selectedLink && fits(selectedLink) && midOf(selectedLink)"
+          class="hint selected-link"
+          :style="{ left: `${midOf(selectedLink)!.x}px`, top: `${midOf(selectedLink)!.y}px` }"
+          @click.stop
+        >
+          <button type="button" class="drop" @click="emit('disconnect', selectedLink!); selectedLink = null">
+            Remove connection
+          </button>
+        </div>
+      </CanvasView>
     </div>
   </section>
 </template>

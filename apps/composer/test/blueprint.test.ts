@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import type { Registry } from "@legal-blocks/manifest";
 import { loadRegistry } from "../../../packages/manifest/src/registry-fs";
-import { blueprintGraph, kindFor, nextChoices, SIGN_IN } from "../app/composables/blueprint";
+import { blueprintGraph, kindFor, layoutBlueprint, nextChoices, SIGN_IN } from "../app/composables/blueprint";
 
 let reg: Registry;
 beforeAll(async () => {
@@ -50,5 +50,33 @@ describe("the blueprint graph", () => {
     const m = (id: string) => reg.modules[id]!;
     expect(kindFor([m("vue-legal-docs-import"), m("legal-annotation-kit")])).toBe("pipeline");
     expect(kindFor([m("vue-legal-docs-import"), m("legal-blocks-get-annotations"), m("vue-legal-ml-builder")])).toBe("workspace");
+  });
+});
+
+describe("laying the blueprint out", () => {
+  it("points every arrow rightwards and lets no two blocks overlap", () => {
+    const graph = blueprintGraph(reg);
+    const h = (n: { manifest?: { role?: string } }) => (n.manifest?.role === "adapter" ? 64 : 104);
+    const { spots, lanes } = layoutBlueprint(graph, h);
+    for (const e of graph.edges) expect(spots.get(e.to)!.x).toBeGreaterThan(spots.get(e.from)!.x);
+    const boxes = graph.nodes.map((n) => ({ ...spots.get(n.id)!, h: h(n) }));
+    for (const a of boxes) {
+      for (const b of boxes) {
+        if (a === b || a.x !== b.x) continue;
+        expect(a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true);
+      }
+    }
+    expect(spots.get(SIGN_IN)!.x).toBe(24);
+    expect(Math.min(...[...spots.values()].map((s) => s.y))).toBe(24);
+
+    // An arrow that skips columns runs along lanes that no block sits on.
+    const long = lanes.get("vue-legal-docs-import>legal-annotation-kit")!;
+    expect(long.length).toBeGreaterThan(0);
+    for (const lane of long) {
+      for (const b of boxes) {
+        if (b.x !== lane.left) continue;
+        expect(lane.y < b.y || lane.y > b.y + b.h).toBe(true);
+      }
+    }
   });
 });

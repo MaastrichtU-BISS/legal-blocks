@@ -1,51 +1,90 @@
 <script setup lang="ts">
-// The connections drawn on the canvas, as curves from an output dot to an
-// input dot. One that fits is coral with an arrowhead (DESIGN.md's connector);
-// one that does not is dashed, and the board puts a hint on it. While a new
-// connection is being drawn, a line follows the pointer.
+// The arrows on a canvas: curves from an output dot to an input dot. How each
+// is drawn is the caller's: on the board one that fits is coral with an
+// arrowhead (DESIGN.md's connector) and one that does not is dashed; in the
+// blueprint the path being picked is coral, what it could go on to is teal,
+// and the rest is grey. While a new connection is being drawn, a line follows
+// the pointer.
 
 import type { Link } from "@legal-blocks/manifest";
+import type { Lane } from "../composables/blueprint";
 import type { Point } from "../composables/usePlatformDraft";
 
-defineProps<{
+const props = defineProps<{
   links: Link[];
   /** Where a link starts and ends, by node id: output and input dots. */
   outAt: (id: string) => Point | undefined;
   inAt: (id: string) => Point | undefined;
-  fits: (l: Link) => boolean;
-  selected: Link | null;
+  /** "fit", "misfit", "on-path", "offered", "faint", plus "selected". */
+  linkClass: (l: Link) => string;
   /** The line being drawn: from an output dot to the pointer. */
   drawing: { from: Point; to: Point } | null;
+  /** Whether a click selects a link (the board) or nothing happens (the blueprint). */
+  clickable: boolean;
+  /** Lanes an arrow runs along across the columns it passes (the blueprint). */
+  lanesOf?: (l: Link) => Lane[] | undefined;
   width: number;
   height: number;
 }>();
 
 const emit = defineEmits<{ select: [l: Link] }>();
 
-function curve(a: Point, b: Point): string {
+/** Each kind of arrow gets its own head, in its own colour. */
+const HEADS = ["fit", "on-path", "offered", "plain", "faint"];
+
+function bendTo(a: Point, b: Point): string {
   const bend = Math.max(40, Math.abs(b.x - a.x) / 2);
-  return `M ${a.x} ${a.y} C ${a.x + bend} ${a.y}, ${b.x - bend} ${b.y}, ${b.x} ${b.y}`;
+  return `C ${a.x + bend} ${a.y}, ${b.x - bend} ${b.y}, ${b.x} ${b.y}`;
 }
 
-const same = (a: Link | null, b: Link) => !!a && a.from === b.from && a.to === b.to;
+function curve(a: Point, b: Point): string {
+  return `M ${a.x} ${a.y} ${bendTo(a, b)}`;
+}
+
+/** An arrow's path: one curve, or curves between the straight lanes it runs along. */
+function route(l: Link, a: Point, b: Point): string {
+  const lanes = props.lanesOf?.(l) ?? [];
+  let d = `M ${a.x} ${a.y}`;
+  let at = a;
+  for (const lane of lanes) {
+    d += ` ${bendTo(at, { x: lane.left, y: lane.y })} L ${lane.right} ${lane.y}`;
+    at = { x: lane.right, y: lane.y };
+  }
+  return `${d} ${bendTo(at, b)}`;
+}
+
+function head(classes: string): string | undefined {
+  const kind = HEADS.find((h) => classes.split(" ").includes(h));
+  return kind ? `url(#lb-head-${kind})` : undefined;
+}
 </script>
 
 <template>
   <svg class="links" :width="width" :height="height">
     <defs>
-      <marker id="lb-link-head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-        <path d="M0 1 L7 4 L0 7 z" class="head" />
+      <marker
+        v-for="h in HEADS"
+        :id="`lb-head-${h}`"
+        :key="h"
+        viewBox="0 0 8 8"
+        refX="7"
+        refY="4"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto"
+      >
+        <path d="M0 1 L7 4 L0 7 z" class="head" :class="h" />
       </marker>
     </defs>
     <template v-for="l in links" :key="`${l.from}-${l.to}`">
       <template v-if="outAt(l.from) && inAt(l.to)">
         <!-- A wide invisible stroke, so the thin line is easy to click. -->
-        <path class="hit" :d="curve(outAt(l.from)!, inAt(l.to)!)" @click.stop="emit('select', l)" />
+        <path v-if="clickable" class="hit" :d="route(l, outAt(l.from)!, inAt(l.to)!)" @click.stop="emit('select', l)" />
         <path
           class="link"
-          :class="{ misfit: !fits(l), selected: same(selected, l) }"
-          :d="curve(outAt(l.from)!, inAt(l.to)!)"
-          :marker-end="fits(l) ? 'url(#lb-link-head)' : undefined"
+          :class="linkClass(l)"
+          :d="route(l, outAt(l.from)!, inAt(l.to)!)"
+          :marker-end="head(linkClass(l))"
         />
       </template>
     </template>
@@ -71,13 +110,33 @@ const same = (a: Link | null, b: Link) => !!a && a.from === b.from && a.to === b
 
 .link {
   fill: none;
+  stroke: var(--field-edge);
+  stroke-width: 1.5;
+}
+
+.link.fit,
+.link.on-path {
   stroke: var(--accent-live);
   stroke-width: 2;
+}
+
+.link.on-path {
+  stroke-width: 3;
 }
 
 .link.misfit {
   stroke: var(--field-edge);
   stroke-dasharray: 6 5;
+}
+
+.link.offered {
+  stroke: var(--accent-interactive);
+  stroke-dasharray: 5 4;
+  stroke-width: 2;
+}
+
+.link.faint {
+  stroke: var(--rule);
 }
 
 .link.selected {
@@ -90,6 +149,19 @@ const same = (a: Link | null, b: Link) => !!a && a.from === b.from && a.to === b
 }
 
 .head {
+  fill: var(--field-edge);
+}
+
+.head.fit,
+.head.on-path {
   fill: var(--accent-live);
+}
+
+.head.offered {
+  fill: var(--accent-interactive);
+}
+
+.head.faint {
+  fill: var(--rule);
 }
 </style>
