@@ -1,7 +1,7 @@
 // What removing each kind of row means.
 
-import type { DatasetSummary, LabelsetSummary, MlModelSummary, TaskSummary } from "../api";
-import { removeDataset, removeLabelset, removeMlModel, removeTask } from "../api";
+import type { DatasetSummary, LabelsetSummary, MlModelSummary, TaskSummary, TrainingSet } from "../api";
+import { removeDataset, removeLabelset, removeMlModel, removeTask, removeTrainingSet } from "../api";
 import type { Removal } from "./removal";
 
 function usedBy(tasks: number, what: string): string | undefined {
@@ -39,4 +39,11 @@ export function taskRemoval(me: () => number | undefined): Removal<TaskSummary> 
 export const modelRemoval: Removal<MlModelSummary> = {
   name: (m) => m.name,
   remove: (m) => removeMlModel(m.id),
+};
+
+/** The ML service deletes the models trained on it as well. */
+export const trainingSetRemoval: Removal<TrainingSet> = {
+  name: (t) => t.name,
+  consequence: () => "the models trained on it",
+  remove: (t) => removeTrainingSet(t.id),
 };

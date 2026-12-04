@@ -28,8 +28,9 @@ import { getDatasets, getLabelsets, getMlModels, getTasks, signedInId } from "..
 import RemoveButton from "../components/RemoveButton.vue";
 import NewLabelsetForm from "./NewLabelsetForm.vue";
 import { REMOVE_COLUMN, withRemoval, type RemovableTab } from "./removal";
-import { datasetRemoval, labelsetRemoval, modelRemoval, taskRemoval } from "./removals";
+import { datasetRemoval, labelsetRemoval, modelRemoval, taskRemoval, trainingSetRemoval } from "./removals";
 import { kindLabel, publicationsTab, publishedOn } from "./publications";
+import { trainingTab } from "./training";
 import OpenTask from "./OpenTask.vue";
 import NewTaskForm from "./NewTaskForm.vue";
 
@@ -101,6 +102,7 @@ function modulesFor(host: string) {
 // By contract rather than by service: publishing uses the ML service too.
 const mlModules = computed(() => modulesFor("MLAdapter"));
 const publishers = computed(() => modulesFor("PublishingAdapter"));
+const trainingSources = computed(() => modulesFor("TrainingSource"));
 
 // Kept here as well as fetched by their tabs, because the Tasks tab has to
 // know whether there is anything to make a task from before either of the
@@ -170,7 +172,7 @@ const modelsTab = withRemoval({
   createTitle: "Train a model",
   openable: true,
   openLabel: "Open",
-  empty: "No models yet. Import a labelled CSV in Documents, then train one on it.",
+  empty: "No models yet. Get annotations in the Training data tab, then train one on them.",
 }, modelRemoval);
 
 /**
@@ -209,6 +211,7 @@ const tabs = computed<RemovableTab[]>(() => {
     }, datasetRemoval),
   ];
 
+  if (trainingSources.value.length) out.push(withRemoval(trainingTab, trainingSetRemoval));
   if (mlModules.value.length) out.push(modelsTab);
   if (publishers.value.length) out.push(publicationsTab);
 
@@ -353,6 +356,13 @@ function created() {
 
     <template #cell-models-accuracy="{ item }">
       {{ accuracy(item) }}
+    </template>
+
+    <!-- Get annotations: training data from an annotation task or documents. -->
+    <template #create-training>
+      <div v-for="t in trainingSources" :key="t.node.id" class="pane">
+        <ModuleHost :env="env" :node="t.node" :manifest="t.manifest as Manifest" :revision="0" />
+      </div>
     </template>
 
     <!-- Publishing: connect a Zenodo account, then publish a dataset or model. -->

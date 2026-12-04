@@ -25,6 +25,7 @@ import { FullText } from "./fulltext";
 import { MetricsSource } from "./metrics";
 import { MLAdapter } from "./ml";
 import { PublishingAdapter } from "./publishing";
+import { TrainingSource } from "./training";
 import type { Binding, KindBindings } from "./types";
 
 export type {
@@ -45,6 +46,7 @@ const contracts: Record<string, KindBindings> = {
   DocumentPassthrough,
   MLAdapter,
   PublishingAdapter,
+  TrainingSource,
   FullText,
 };
 

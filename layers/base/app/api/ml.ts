@@ -59,3 +59,59 @@ export async function trainOnTask(taskId: number, rule: LabelRule, annotatorId?:
     "sending the task to training",
   );
 }
+
+/** A Documents dataset as a training table: its rows and the columns it has. */
+export interface DocumentTable {
+  id: number;
+  name: string;
+  rows: number;
+  columns: string[];
+}
+
+export interface TaskType {
+  value: string;
+  label: string;
+  summary?: string;
+  required_columns?: string[];
+}
+
+/** A table the ML service holds, ready to train a model on. */
+export interface TrainingSet {
+  id: string;
+  name: string;
+  task_type: string;
+  row_count?: number;
+}
+
+export async function getDocumentTables(): Promise<DocumentTable[]> {
+  return json(await fetch("/api/services/ml/documents"), "loading your documents");
+}
+
+export async function getTaskTypes(): Promise<TaskType[]> {
+  const body = await json<{ task_types: TaskType[] }>(
+    await fetch("/api/services/ml/datasets/task-types"),
+    "loading what a model can learn",
+  );
+  return body.task_types;
+}
+
+export async function getTrainingSets(): Promise<TrainingSet[]> {
+  const body = await json<{ datasets: TrainingSet[] }>(
+    await fetch("/api/services/ml/datasets/"),
+    "loading your training data",
+  );
+  return body.datasets;
+}
+
+/** Sends documents to training: `columns` maps the table's columns to the documents' own. */
+export async function trainOnDocuments(
+  datasetId: number,
+  taskType: string,
+  columns: Record<string, string>,
+): Promise<{ dataset: TrainingSet }> {
+  return post(
+    "/api/services/ml/datasets/from-documents",
+    { dataset_id: datasetId, task_type: taskType, columns },
+    "sending the documents to training",
+  );
+}

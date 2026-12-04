@@ -1,5 +1,7 @@
 <script setup lang="ts">
-// The student's ML workbench: datasets, models, training and prediction.
+// The student's ML workbench: models, training and prediction. What a model
+// learns from is made by Get annotations and listed in the Training data tab;
+// the wizard offers it when a model is created.
 //
 // Annotation is left out on purpose. The platform has its own, and the
 // builder's AnnotationWorkspace is the one component that would call the
@@ -13,7 +15,6 @@ import {
   TrainingMonitor,
 } from "vue-legal-ml-builder";
 import type { MLAdapter } from "vue-legal-ml-builder";
-import TrainingData from "./TrainingData.vue";
 
 const props = defineProps<{
   adapter: MLAdapter;
@@ -43,20 +44,15 @@ provide("vmlb:pollInterval", 3000);
 provide("vmlb:hideAnnotation", true);
 
 type View =
-  | { name: "datasets" }
   | { name: "models" }
   | { name: "create"; datasetId?: string }
   | { name: "train"; modelId: string }
   | { name: "detail"; modelId: string };
 
 const view = ref<View>(
-  props.modelId ? { name: "detail", modelId: props.modelId } : { name: "datasets" },
+  props.modelId ? { name: "detail", modelId: props.modelId } : { name: "models" },
 );
 
-const sections = [
-  { name: "datasets", label: "Training data" },
-  { name: "models", label: "Models" },
-] as const;
 
 function idOf(item: unknown): string {
   return String((item as { id: string | number }).id);
@@ -65,25 +61,8 @@ function idOf(item: unknown): string {
 
 <template>
   <div class="vmlb-theme ml-workbench">
-    <nav class="sections" aria-label="Machine learning">
-      <button
-        v-for="s in sections"
-        :key="s.name"
-        :class="{ active: view.name === s.name }"
-        :aria-current="view.name === s.name ? 'page' : undefined"
-        @click="view = { name: s.name }"
-      >
-        {{ s.label }}
-      </button>
-    </nav>
-
-    <TrainingData
-      v-if="view.name === 'datasets'"
-      :adapter="adapter"
-      @create-model="(id) => (view = { name: 'create', datasetId: id })"
-    />
     <ModelList
-      v-else-if="view.name === 'models'"
+      v-if="view.name === 'models'"
       :adapter="adapter"
       @create="view = { name: 'create' }"
       @view="(m) => (view = { name: 'detail', modelId: idOf(m) })"
@@ -151,31 +130,4 @@ function idOf(item: unknown): string {
   font-family: var(--font-body);
 }
 
-.sections {
-  display: flex;
-  gap: var(--space-sm);
-  border-bottom: 1px solid var(--rule);
-}
-
-.sections button {
-  font: inherit;
-  font-weight: 600;
-  font-size: 0.875rem;
-  padding: var(--space-sm) var(--space-xs);
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.sections button.active {
-  color: var(--ink);
-  border-bottom-color: var(--accent-interactive);
-}
-
-.sections button:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
 </style>

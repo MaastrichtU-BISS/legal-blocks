@@ -23,6 +23,8 @@ const packages: Record<string, Loader> = {
   "legal-blocks-full-text": () => import("../fulltext"),
   // The package's components, composed into one screen here. See ../publishing.
   "vue-fair-publisher": () => import("../publishing"),
+  // The platform's own step, not a package. See ../getannotations.
+  "legal-blocks-get-annotations": () => import("../getannotations"),
 };
 
 // Styles are separate entry points in these packages, and importing a

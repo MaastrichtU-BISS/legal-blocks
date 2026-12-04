@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Annotation tasks as training data.
+// Get annotations, from an annotation task.
 //
 // A document task trains text classification, a span task entity recognition.
 // When annotators differ, the person chooses which label counts, and is told
@@ -64,7 +64,7 @@ async function send(t: TrainableTask) {
 
 <template>
   <section v-if="tasks.length || error" class="task-data">
-    <h3>Your annotation tasks</h3>
+    <h3>From your annotation tasks</h3>
     <p class="muted">
       A task annotated by document trains text classification; one annotated by word, sentence or paragraph trains
       entity recognition. Choose which label counts when annotators differ.
@@ -92,8 +92,8 @@ async function send(t: TrainableTask) {
               <option v-for="a in t.annotators" :key="a.id" :value="a.id">{{ a.name }}</option>
             </select>
           </template>
-          <button type="button" class="vmlb-btn-primary" :disabled="sending !== null" @click="send(t)">
-            {{ sending === t.id ? "Sending…" : "Train on these" }}
+          <button type="button" class="send" :disabled="sending !== null" @click="send(t)">
+            {{ sending === t.id ? "Sending…" : "Get annotations" }}
           </button>
         </div>
       </li>
@@ -166,8 +166,28 @@ p {
   gap: var(--space-sm);
 }
 
-.how button {
-  margin-top: 0;
+.send {
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--accent-interactive);
+  border-radius: var(--radius-sm);
+  background: var(--accent-interactive);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+
+.send:disabled {
+  border-color: var(--disabled-fill);
+  background: var(--disabled-fill);
+  color: var(--disabled-ink);
+  cursor: not-allowed;
+}
+
+.send:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 select {
