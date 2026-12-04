@@ -6,12 +6,13 @@
 // rules out of the screens is what makes them followable by reading: "can this
 // module be added" is a question about a platform, not about a column.
 
-import { computed, onBeforeUnmount, onMounted, ref, toRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, provide, ref, toRef } from "vue";
 import ConfigForm from "./ConfigForm.vue";
 import ModulePalette from "./ModulePalette.vue";
 import Board from "./Board.vue";
 import BlueprintModal from "./BlueprintModal.vue";
 import { usePlatformDraft, type Point } from "../composables/usePlatformDraft";
+import { BLOCK_LOOK, blockLook } from "../composables/blockLook";
 import ThemeToggle from "@base/components/ThemeToggle.vue";
 import { exportPipeline } from "@base/api";
 import type { Kind, Link, Manifest, Registry } from "@legal-blocks/manifest";
@@ -19,6 +20,9 @@ import { appliesIn as fieldAppliesIn } from "@legal-blocks/manifest";
 import { fieldShown } from "@legal-blocks/manifest";
 
 const props = defineProps<{ registry: Registry; initialName?: string }>();
+
+const look = computed(() => blockLook(props.registry));
+provide(BLOCK_LOOK, { colourOf: (id) => look.value.colourOf(id), studsOf: (t) => look.value.studsOf(t) });
 
 const emit = defineEmits<{ back: []; docs: [] }>();
 

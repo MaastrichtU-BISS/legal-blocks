@@ -43,6 +43,20 @@
   --radius-full: 9999px;
 
   /* Back-compat aliases for existing component styles. */
+  /* Each composer block's own colour, for its border and studs. At least
+     3:1 against the ground, like a field edge. */
+  --block-1: #475569;
+  --block-2: #2563EB;
+  --block-3: #15803D;
+  --block-4: #B45309;
+  --block-5: #7C3AED;
+  --block-6: #BE185D;
+  --block-7: #4D7C0F;
+  --block-8: #0369A1;
+  --block-9: #92400E;
+  --block-10: #4338CA;
+  --block-11: #A21CAF;
+
   --border: var(--rule);
   --bg-soft: var(--surface);
   --accent: var(--accent-interactive);
@@ -84,6 +98,19 @@ html.dark {
   --disabled-ink: #9CA3AF;
   --shadow-soft: rgb(0 0 0 / 0.3);
   --shadow-live: rgb(240 106 95 / 0.25);
+
+  /* Block colours, lighter for the dark ground. */
+  --block-1: #94A3B8;
+  --block-2: #60A5FA;
+  --block-3: #4ADE80;
+  --block-4: #F59E0B;
+  --block-5: #A78BFA;
+  --block-6: #F472B6;
+  --block-7: #A3E635;
+  --block-8: #38BDF8;
+  --block-9: #D6A26B;
+  --block-10: #818CF8;
+  --block-11: #E879F9;
 
   --border: var(--rule);
   --bg-soft: var(--surface);

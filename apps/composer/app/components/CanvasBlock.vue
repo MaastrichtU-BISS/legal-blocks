@@ -155,9 +155,11 @@ const inputTitle = () =>
   min-height: 0;
 }
 
-/* Blueprint: what can be picked next has a teal edge; what cannot is greyed. */
+/* Blueprint: what can be picked next has a dashed teal ring outside its own
+   colour; what cannot is greyed. */
 .block.next :deep(.card) {
-  border-color: var(--accent-interactive);
+  outline: 2px dashed var(--accent-interactive);
+  outline-offset: 3px;
 }
 
 .port {

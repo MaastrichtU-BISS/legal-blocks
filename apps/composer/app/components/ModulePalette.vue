@@ -10,9 +10,14 @@
 //
 // Adapters (blocks that only convert one kind of data into another) are
 // listed apart and drawn like their pieces on the board, dashed.
+//
+// Each block is a brick in its own colour, studs on top for what it takes and
+// below for what it makes, in the same places as on the board (blockLook.ts).
 
 import { computed } from "vue";
+import BlockStuds from "./BlockStuds.vue";
 import ModuleIcon from "./ModuleIcon.vue";
+import { inputType, outputType, useBlockLook } from "../composables/blockLook";
 import { useBoardDrag } from "../composables/useBoardDrag";
 import type { Manifest } from "@legal-blocks/manifest";
 
@@ -24,6 +29,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ add: [m: Manifest]; addLogin: [] }>();
 const { start, end } = useBoardDrag();
+const look = useBlockLook();
 
 const groups = computed(() => [
   { title: "", list: props.modules.filter((m) => m.role !== "adapter") },
@@ -57,6 +63,7 @@ function ports(m: Manifest): string {
       role="button"
       :aria-disabled="login"
       :aria-label="login ? 'Sign-in, on the board' : 'Sign-in: drag onto the board, or press Enter to add'"
+      :style="{ '--block': look.colourOf('sign-in') }"
       @dragstart="start({ from: 'sign-in' }, $event)"
       @dragend="end"
       @keydown.enter.prevent="!login && emit('addLogin')"
@@ -87,11 +94,14 @@ function ports(m: Manifest): string {
           role="button"
           :aria-disabled="onBoard(m)"
           :aria-label="onBoard(m) ? `${m.name}, on the board` : `${m.name}: drag onto the board, or press Enter to add`"
+          :style="{ '--block': look.colourOf(m.id) }"
           @dragstart="start({ from: 'palette', moduleId: m.id }, $event)"
           @dragend="end"
           @keydown.enter.prevent="!onBoard(m) && emit('add', m)"
           @click="touch && !onBoard(m) && emit('add', m)"
         >
+          <BlockStuds side="top" kind="in" :at="look.studsOf(inputType(m))" />
+          <BlockStuds side="bottom" kind="out" :at="look.studsOf(outputType(m))" />
           <div class="row">
             <span class="ico"><ModuleIcon :name="m.icon" /></span>
             <strong>{{ m.name }}</strong>
@@ -125,35 +135,27 @@ h2 {
   font-weight: 600;
 }
 
-.module {
-  margin-bottom: var(--space-md, 1rem);
-  padding-bottom: var(--space-md, 0.9rem);
-  border-bottom: 1px solid var(--rule);
-}
-
-.module:last-child {
-  border-bottom: 0;
-}
 
 .module .row {
   gap: var(--space-sm, 0.5rem);
   align-items: center;
 }
 
-/* A block to pick up: it lifts and takes a teal edge on hover, like a node. */
+/* A brick to pick up, in its own colour; it lifts on hover, like a node. The
+   gap below leaves room for the studs. */
 .module {
+  position: relative;
   cursor: grab;
   border-radius: var(--radius-sm, 8px);
   padding: var(--space-sm, 0.5rem);
-  margin-inline: calc(-1 * var(--space-sm, 0.5rem));
-  border: 1px solid transparent;
+  margin-bottom: var(--space-md, 1rem);
+  border: 2px solid var(--block);
+  background: var(--ground);
   transition: translate 120ms ease-out, border-color 120ms ease-out;
 }
 
 .module:hover:not(.placed) {
   translate: 0 -1px;
-  border-color: var(--accent-interactive);
-  background: var(--ground);
 }
 
 .module:active:not(.placed) {
@@ -182,9 +184,7 @@ h2 {
 
 /* As on the board: an adapter is a dashed, lighter piece. */
 .module.adapter {
-  border: 1px dashed var(--accent-interactive);
-  background: var(--ground);
-  margin-bottom: var(--space-sm, 0.5rem);
+  border-style: dashed;
 }
 
 .placed-note {
@@ -214,7 +214,7 @@ h2 {
 
 .ico {
   display: inline-flex;
-  color: var(--accent-interactive);
+  color: var(--block);
 }
 
 .db-badge {

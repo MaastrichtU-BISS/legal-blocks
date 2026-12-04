@@ -1,14 +1,19 @@
 <script setup lang="ts">
-// One block: a module, or Sign-in, which is drawn the same way. An adapter (a
+// One block: a module, or Sign-in, which is drawn the same way. Like a brick,
+// it has its own colour and studs on its sides: hollow on the left for what it
+// takes, solid on the right for what it makes (blockLook.ts). An adapter (a
 // block that only converts one kind of data into another) is a shorter,
 // lighter piece with a dashed edge, labelled as one.
 
+import { computed } from "vue";
+import BlockStuds from "./BlockStuds.vue";
 import ModuleIcon from "./ModuleIcon.vue";
+import { inputType, outputType, useBlockLook } from "../composables/blockLook";
 import type { Step } from "../composables/usePlatformDraft";
 
 // removable defaults to true explicitly: Vue turns an omitted boolean prop into
 // false, which would leave a card that never passes it without its ×.
-withDefaults(
+const props = withDefaults(
   defineProps<{
     step: Step;
     selected: boolean;
@@ -23,12 +28,19 @@ withDefaults(
 );
 
 const emit = defineEmits<{ select: []; remove: [] }>();
+
+const look = useBlockLook();
+const colour = computed(() => look.colourOf(props.step.node.id === "sign-in" ? "sign-in" : props.step.manifest?.id ?? ""));
+const takes = computed(() => look.studsOf(inputType(props.step.manifest)));
+const makes = computed(() => look.studsOf(outputType(props.step.manifest)));
 </script>
 
 <template>
   <!-- The whole card is one button, so a keyboard user can reach and choose
        a step; the × stays a separate button beside it, never inside it. -->
-  <div class="card" :class="[variant, { selected, disabled }]">
+  <div class="card" :class="[variant, { selected, disabled }]" :style="{ '--block': colour }">
+    <BlockStuds side="left" kind="in" :at="takes" />
+    <BlockStuds side="right" kind="out" :at="makes" />
     <button
       type="button"
       class="pick"
@@ -61,7 +73,7 @@ const emit = defineEmits<{ select: []; remove: [] }>();
   width: 9.5rem;
   min-height: 6.5rem;
   display: flex;
-  border: 1px solid var(--rule);
+  border: 2px solid var(--block);
   border-radius: var(--radius-sm, 8px);
   background: var(--surface);
   cursor: pointer;
@@ -71,8 +83,8 @@ const emit = defineEmits<{ select: []; remove: [] }>();
   transition: translate 120ms ease-out, border-color 120ms ease-out;
 }
 
-/* DESIGN.md: nodes lift 1px on hover; the chosen one takes a coral border
-   and a 1px ring, never a coral fill under text. */
+/* DESIGN.md: nodes lift 1px on hover; the chosen one keeps its own colour
+   and takes a coral ring outside it, never a coral fill under text. */
 /* Reset the shell's button look: the card draws the frame. */
 .lb-ui .card .pick {
   flex: 1;
@@ -100,12 +112,11 @@ const emit = defineEmits<{ select: []; remove: [] }>();
    transform keeps it under the cursor while it lifts. */
 .card:hover {
   translate: 0 -1px;
-  border-color: var(--accent-interactive);
 }
 
 .card.selected {
-  border-color: var(--accent-live);
-  box-shadow: 0 0 0 1px var(--accent-live);
+  outline: 2px solid var(--accent-live);
+  outline-offset: 3px;
   background: var(--ground);
 }
 
@@ -125,7 +136,6 @@ const emit = defineEmits<{ select: []; remove: [] }>();
 /* An adapter: shorter, lighter, dashed, laid out in a row. */
 .card.adapter {
   border-style: dashed;
-  border-color: var(--accent-interactive);
   background: var(--ground);
   box-shadow: none;
 }
@@ -154,8 +164,8 @@ const emit = defineEmits<{ select: []; remove: [] }>();
 }
 
 .card.disabled {
+  --block: var(--disabled-ink);
   background: var(--disabled-fill);
-  border-color: var(--disabled-fill);
   color: var(--disabled-ink);
   box-shadow: none;
   cursor: not-allowed;
@@ -163,7 +173,6 @@ const emit = defineEmits<{ select: []; remove: [] }>();
 
 .card.disabled:hover {
   translate: none;
-  border-color: var(--disabled-fill);
 }
 
 .card.disabled .ico,
@@ -184,7 +193,7 @@ const emit = defineEmits<{ select: []; remove: [] }>();
 
 .ico {
   display: inline-flex;
-  color: var(--accent-interactive);
+  color: var(--block);
 }
 
 .small {
