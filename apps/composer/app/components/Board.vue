@@ -1,147 +1,290 @@
 <script setup lang="ts">
-// The middle of the composer, where blocks are dropped.
+// The board: a canvas where blocks stay where they are dropped, and the person
+// connects them by clicking an output dot, then an input dot.
 //
-// Where a block lands is where it goes in the line: the nearest block decides,
-// before it when dropped on its left, after it on its right (see
-// dropPosition). A coral bar shows the place while dragging. Both kinds of
-// platform are drawn as the same line; one with a database says so above it,
-// and there the order is kept but changes nothing. Nothing is refused here;
-// export says what does not join up.
+// It is meant to feel like a game with pieces rather than a form. Nothing is
+// refused here. While a connection is being drawn, the inputs that would take
+// it light up, and those that would through an adapter say which. A link that
+// does not fit is drawn dashed with a hint beside it and a button that puts
+// the adapter in between. Export is what insists (see `missing`).
 
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import type { Link, Manifest } from "@legal-blocks/manifest";
+import { inputOf } from "@legal-blocks/manifest";
+import CanvasBlock, { type InputState } from "./CanvasBlock.vue";
+import CanvasLinks from "./CanvasLinks.vue";
 import ModuleIcon from "./ModuleIcon.vue";
-import PipelineFlow from "./PipelineFlow.vue";
-import { insertionIndex, markerAt, type Box } from "../composables/dropPosition";
 import { useBoardDrag } from "../composables/useBoardDrag";
-import type { Step } from "../composables/usePlatformDraft";
+import type { Point, Step } from "../composables/usePlatformDraft";
 
 const props = defineProps<{
   steps: Step[];
-  joined: boolean[];
+  links: Link[];
   selected: string | null;
   stored: boolean;
   login: boolean;
+  signInAt: Point;
+  fits: (l: Link) => boolean;
+  adaptersFor: (from: string, to: string) => Manifest[];
 }>();
 
 const emit = defineEmits<{
-  insert: [moduleId: string, at: number];
-  move: [from: number, before: number];
-  addLogin: [];
+  insert: [moduleId: string, at: Point];
+  move: [id: string, to: Point];
+  connect: [from: string, to: string];
+  disconnect: [l: Link];
+  insertBetween: [l: Link, adapter: Manifest];
+  addLogin: [at: Point];
+  moveLogin: [to: Point];
   removeLogin: [];
   select: [id: string];
-  remove: [i: number];
+  remove: [id: string];
 }>();
 
-const { dragged, end } = useBoardDrag();
-const board = ref<HTMLElement | null>(null);
-const target = ref<number | null>(null);
-const over = ref(false);
+/** A card's size on the canvas (StepCard: 9.5rem × 6.5rem). */
+const CARD_W = 152;
+const CARD_H = 104;
 
-/** The step cards where they are now, relative to the board. */
-function boxes(): Box[] {
-  const root = board.value;
-  if (!root) return [];
-  const origin = root.getBoundingClientRect();
-  return [...root.querySelectorAll<HTMLElement>("[data-step-index]")]
-    .sort((a, b) => Number(a.dataset.stepIndex) - Number(b.dataset.stepIndex))
-    .map((el) => {
-      const r = el.getBoundingClientRect();
-      return { left: r.left - origin.left, top: r.top - origin.top, width: r.width, height: r.height };
-    });
+const { dragged, end } = useBoardDrag();
+const canvas = ref<HTMLElement | null>(null);
+const board = ref<HTMLElement | null>(null);
+const over = ref(false);
+const connecting = ref<string | null>(null);
+const pointer = ref<Point>({ x: 0, y: 0 });
+const selectedLink = ref<Link | null>(null);
+
+const signIn: Step = {
+  node: { id: "sign-in", module: "sign-in", label: "Sign-in" },
+  manifest: { id: "sign-in", name: "Sign-in", icon: "user" } as Step["manifest"],
+};
+
+const posOf = (id: string): Point | undefined =>
+  id === "sign-in" ? props.signInAt : props.steps.find((s) => s.node.id === id)?.node.position;
+const outAt = (id: string) => {
+  const p = posOf(id);
+  return p && { x: p.x + CARD_W, y: p.y + CARD_H / 2 };
+};
+const inAt = (id: string) => {
+  const p = posOf(id);
+  return p && { x: p.x, y: p.y + CARD_H / 2 };
+};
+
+/** The canvas grows with what is on it, and is never smaller than the board. */
+const size = computed(() => {
+  const points = [...props.steps.map((s) => s.node.position ?? { x: 0, y: 0 }), ...(props.login ? [props.signInAt] : [])];
+  return {
+    // The board's padding is 16px a side; the canvas fills what is inside it.
+    width: Math.max(...points.map((p) => p.x + CARD_W + 200), (board.value?.clientWidth ?? 800) - 32),
+    height: Math.max(...points.map((p) => p.y + CARD_H + 160), (board.value?.clientHeight ?? 500) - 32),
+  };
+});
+
+function toCanvas(e: { clientX: number; clientY: number }): Point {
+  const r = canvas.value!.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
+
+// --- dropping blocks from the palette --------------------------------------
 
 function onDragOver(e: DragEvent) {
   if (!dragged.value) return;
   e.preventDefault();
   over.value = true;
-  if (dragged.value.from === "sign-in") {
-    target.value = null;
-    return;
-  }
-  const origin = board.value!.getBoundingClientRect();
-  target.value = insertionIndex(e.clientX - origin.left, e.clientY - origin.top, boxes());
 }
 
 function onDragLeave(e: DragEvent) {
-  if (!board.value?.contains(e.relatedTarget as Node | null)) {
-    over.value = false;
-    target.value = null;
-  }
+  if (!board.value?.contains(e.relatedTarget as Node | null)) over.value = false;
 }
 
 function onDrop(e: DragEvent) {
   const what = dragged.value;
   if (!what) return;
   e.preventDefault();
-  const at = target.value ?? props.steps.length;
-  if (what.from === "sign-in") emit("addLogin");
-  else if (what.from === "palette") emit("insert", what.moduleId, at);
-  else emit("move", what.index, at);
+  const p = toCanvas(e);
+  const at = { x: p.x - CARD_W / 2, y: p.y - CARD_H / 2 };
+  if (what.from === "sign-in") emit("addLogin", at);
+  else emit("insert", what.moduleId, at);
   over.value = false;
-  target.value = null;
   end();
 }
 
-const marker = computed(() => (target.value === null ? null : markerAt(target.value, boxes())));
+// --- connecting --------------------------------------------------------------
+
+function startConnect(id: string) {
+  connecting.value = connecting.value === id ? null : id;
+  selectedLink.value = null;
+}
+
+function endConnect(id: string) {
+  if (!connecting.value || connecting.value === id) return;
+  emit("connect", connecting.value, id);
+  connecting.value = null;
+}
+
+function inputState(id: string): InputState {
+  if (!connecting.value || connecting.value === id) return null;
+  if (!inputOf(props.steps.find((s) => s.node.id === id)?.manifest)) return "off";
+  if (props.fits({ from: connecting.value, to: id })) return "fits";
+  return props.adaptersFor(connecting.value, id).length ? "via" : "off";
+}
+
+function onPointerMove(e: PointerEvent) {
+  if (connecting.value) pointer.value = toCanvas(e);
+}
+
+function onCanvasClick() {
+  connecting.value = null;
+  selectedLink.value = null;
+}
+
+function onKey(e: KeyboardEvent) {
+  const typing = (e.target as HTMLElement | null)?.closest("input, textarea, select");
+  if (typing) return;
+  if (e.key === "Escape") {
+    connecting.value = null;
+    selectedLink.value = null;
+  }
+  if ((e.key === "Delete" || e.key === "Backspace") && selectedLink.value) {
+    emit("disconnect", selectedLink.value);
+    selectedLink.value = null;
+    e.preventDefault();
+  }
+}
+
+onMounted(() => window.addEventListener("keydown", onKey));
+onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
+
+const drawing = computed(() => {
+  const from = connecting.value && outAt(connecting.value);
+  return from ? { from, to: pointer.value } : null;
+});
+
+/** Where a link's hint goes: the middle of its curve. */
+function midOf(l: Link): Point | undefined {
+  const a = outAt(l.from);
+  const b = inAt(l.to);
+  return a && b && { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+const nameOf = (id: string) => props.steps.find((s) => s.node.id === id)?.node.label ?? id;
+const misfits = computed(() => props.links.filter((l) => !props.fits(l)));
 </script>
 
 <template>
   <section
     ref="board"
     class="board"
-    :class="{ over: over && dragged }"
+    :class="{ over: over && dragged, connecting: !!connecting }"
     @dragover="onDragOver"
     @dragleave="onDragLeave"
     @drop="onDrop"
   >
-    <div v-if="steps.length === 0 && !login" class="empty-state">
-      <h3>{{ stored ? "Empty application" : "No steps yet" }}</h3>
-      <p>
-        <template v-if="stored">
-          Drag the tools this application should have here from the left. They all read and
-          write the same database, so their order does not matter.
-        </template>
-        <template v-else>
-          Drag blocks here from the left. Drop one to the left of another to feed it, to the
-          right to read from it. An arrow means the two join up.
-        </template>
-      </p>
-      <p class="muted small">Tip: select a block in the list and press <kbd>Enter</kbd> to add it at the end.</p>
-    </div>
-
     <p v-if="stored && (steps.length || login)" class="kind">
-      <ModuleIcon name="database" :size="14" /> With database: every block reads and writes the same store, so
-      the order does not matter.
+      <ModuleIcon name="database" :size="14" /> With database: every block reads and writes the same store.
+    </p>
+    <p v-if="connecting" class="kind connect-hint" role="status">
+      Connecting from {{ nameOf(connecting) }}: choose a lit input. Escape cancels.
     </p>
 
-    <PipelineFlow
-      v-if="steps.length || login"
-      :steps="steps"
-      :joined="joined"
-      :selected="selected"
-      :login="login"
-      @select="emit('select', $event)"
-      @remove="emit('remove', $event)"
-      @remove-login="emit('removeLogin')"
-    />
+    <div v-if="steps.length === 0 && !login" class="empty-state">
+      <h3>{{ stored ? "Empty application" : "Nothing on the board yet" }}</h3>
+      <p>
+        Drag blocks here from the left and put them wherever you like. Connect two by clicking the dot
+        on the right of one, then the dot on the left of the other. Or start from a blueprint.
+      </p>
+      <p class="muted small">Tip: select a block in the list and press <kbd>Enter</kbd> to add it.</p>
+    </div>
 
-    <span
-      v-if="marker && dragged"
-      class="marker"
-      aria-hidden="true"
-      :style="{ left: `${marker.left}px`, top: `${marker.top}px`, height: `${marker.height}px` }"
-    />
+    <div
+      ref="canvas"
+      class="canvas"
+      :style="{ width: `${size.width}px`, height: `${size.height}px` }"
+      @pointermove="onPointerMove"
+      @click="onCanvasClick"
+    >
+      <CanvasLinks
+        :links="links"
+        :out-at="outAt"
+        :in-at="inAt"
+        :fits="fits"
+        :selected="selectedLink"
+        :drawing="drawing"
+        :width="size.width"
+        :height="size.height"
+        @select="(l) => { selectedLink = l; connecting = null; }"
+      />
+
+      <CanvasBlock
+        v-if="login"
+        :step="signIn"
+        :at="signInAt"
+        :selected="false"
+        :has-input="false"
+        :has-output="false"
+        :input-state="null"
+        :connecting-from="false"
+        @move="emit('moveLogin', $event)"
+        @remove="emit('removeLogin')"
+      />
+
+      <CanvasBlock
+        v-for="s in steps"
+        :key="s.node.id"
+        :step="s"
+        :at="s.node.position ?? { x: 0, y: 0 }"
+        :selected="s.node.id === selected"
+        :has-input="!!s.manifest?.inputs?.length"
+        :has-output="!!s.manifest?.outputs?.length"
+        :input-state="inputState(s.node.id)"
+        :via="connecting ? adaptersFor(connecting, s.node.id)[0]?.name : undefined"
+        :connecting-from="connecting === s.node.id"
+        @select="emit('select', s.node.id)"
+        @remove="emit('remove', s.node.id)"
+        @move="emit('move', s.node.id, $event)"
+        @start-connect="startConnect(s.node.id)"
+        @end-connect="endConnect(s.node.id)"
+      />
+
+      <!-- A link that does not fit says so where it is, and offers the fix. -->
+      <div
+        v-for="l in misfits"
+        :key="`hint-${l.from}-${l.to}`"
+        class="hint"
+        :style="{ left: `${midOf(l)?.x}px`, top: `${midOf(l)?.y}px` }"
+        @click.stop
+      >
+        <span>{{ nameOf(l.from) }} cannot feed {{ nameOf(l.to) }} directly.</span>
+        <button
+          v-for="a in adaptersFor(l.from, l.to).slice(0, 1)"
+          :key="a.id"
+          type="button"
+          class="fix"
+          @click="emit('insertBetween', l, a)"
+        >
+          Put {{ a.name }} in between
+        </button>
+        <button type="button" class="drop" title="Remove this connection" @click="emit('disconnect', l)">×</button>
+      </div>
+
+      <div
+        v-if="selectedLink && fits(selectedLink) && midOf(selectedLink)"
+        class="hint selected-link"
+        :style="{ left: `${midOf(selectedLink)!.x}px`, top: `${midOf(selectedLink)!.y}px` }"
+        @click.stop
+      >
+        <button type="button" class="drop" @click="emit('disconnect', selectedLink!); selectedLink = null">
+          Remove connection
+        </button>
+      </div>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .board {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: var(--space-md, 1rem);
   overflow: auto;
+  padding: var(--space-md, 1rem);
   outline: 2px dashed transparent;
   outline-offset: -8px;
   border-radius: var(--radius-lg);
@@ -152,12 +295,50 @@ const marker = computed(() => (target.value === null ? null : markerAt(target.va
   outline-color: var(--accent-interactive);
 }
 
+.canvas {
+  position: relative;
+}
+
+.board.connecting .canvas {
+  cursor: crosshair;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0 0 var(--space-sm);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.kind :deep(svg) {
+  color: var(--accent-live);
+}
+
+/* Floats, so the canvas does not shift under the pointer mid-connection. */
+.connect-hint {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  height: 0;
+  margin: 0;
+  overflow: visible;
+  color: var(--ink);
+}
+
 /* DESIGN.md: centred headline, guidance, a shortcut hint. */
+/* Over the (empty) canvas, so the canvas is there to drop onto. */
 .empty-state {
-  max-width: 28rem;
-  margin: 0 auto;
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  width: min(28rem, 90%);
   text-align: center;
   line-height: 1.5;
+  pointer-events: none;
 }
 
 .empty-state h3 {
@@ -175,24 +356,59 @@ const marker = computed(() => (target.value === null ? null : markerAt(target.va
   font-size: 0.85rem;
 }
 
-.kind {
+.hint {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-xs);
-  margin: 0 0 var(--space-md);
-  font-size: 13px;
+  width: max-content;
+  max-width: 17rem;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 1px 2px var(--shadow-soft);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.hint > span {
+  flex: 1 1 100%;
+}
+
+.hint .fix {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--accent-interactive);
+  border-radius: var(--radius-sm);
+  background: var(--accent-interactive);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hint .drop {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--muted);
+  font: inherit;
+  cursor: pointer;
 }
 
-.kind :deep(svg) {
-  color: var(--accent-live);
+.hint .drop:hover {
+  color: var(--danger);
 }
 
-.marker {
-  position: absolute;
-  width: 2px;
-  background: var(--accent-live);
-  border-radius: 1px;
-  pointer-events: none;
+.selected-link .drop {
+  border-color: var(--rule);
+  color: var(--ink);
 }
 </style>

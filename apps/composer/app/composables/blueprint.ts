@@ -8,7 +8,7 @@
 // Sign-in has no edges and can be picked at any time.
 
 import type { Kind, Manifest, Registry } from "@legal-blocks/manifest";
-import { canConnect, supportsKind } from "@legal-blocks/manifest";
+import { accepts, feeds, inputOf, supportsKind } from "@legal-blocks/manifest";
 
 export const SIGN_IN = "sign-in";
 
@@ -36,7 +36,7 @@ export interface Blueprint {
   edges: BlueprintEdge[];
 }
 
-const needs = (m: Manifest) => m.inputs?.find((p) => p.required);
+const needs = inputOf;
 
 export function blueprintGraph(reg: Registry): Blueprint {
   const modules = Object.values(reg.modules).sort((a, b) => a.name.localeCompare(b.name));
@@ -44,9 +44,9 @@ export function blueprintGraph(reg: Registry): Blueprint {
   for (const a of modules) {
     for (const b of modules) {
       const input = needs(b);
-      if (a.id === b.id || !input) continue;
-      const out = (a.outputs ?? []).find((o) => canConnect(reg, o.type, input.type));
-      if (out) edges.push({ from: a.id, to: b.id, type: input.type });
+      if (a.id === b.id || !input || !feeds(reg, a, b)) continue;
+      const out = (a.outputs ?? []).find((o) => accepts(reg, o.type, input))!;
+      edges.push({ from: a.id, to: b.id, type: out.type });
     }
   }
 

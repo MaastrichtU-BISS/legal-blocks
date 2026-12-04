@@ -17,6 +17,10 @@ describe("the blueprint graph", () => {
     expect(has("vue-legal-query-builder", "legal-blocks-full-text")).toBe(true);
     expect(has("legal-blocks-full-text", "legal-annotation-kit")).toBe(true);
     expect(has("vue-legal-ml-builder", "vue-fair-publisher")).toBe(true);
+    expect(has("legal-annotation-kit", "legal-blocks-get-annotations")).toBe(true);
+    expect(has("vue-legal-docs-import", "legal-blocks-get-annotations")).toBe(true);
+    expect(has("legal-blocks-get-annotations", "vue-legal-ml-builder")).toBe(true);
+    expect(has("vue-legal-docs-import", "vue-legal-ml-builder")).toBe(false);
     expect(has("vue-legal-query-builder", "legal-annotation-kit")).toBe(false);
     expect(edges.some((e) => e.from === e.to)).toBe(false);
   });
@@ -35,13 +39,16 @@ describe("the blueprint graph", () => {
     expect(first.has("vue-legal-docs-import")).toBe(true);
     expect(first.has("legal-annotation-kit")).toBe(false);
     expect(first.has(SIGN_IN)).toBe(false);
-    expect([...nextChoices(graph, ["vue-legal-docs-import"])].sort()).toEqual(["legal-annotation-kit", "vue-legal-ml-builder"]);
-    expect([...nextChoices(graph, ["vue-legal-docs-import", "legal-annotation-kit"])]).toEqual(["vue-iaa-metrics"]);
+    expect([...nextChoices(graph, ["vue-legal-docs-import"])].sort()).toEqual(["legal-annotation-kit", "legal-blocks-get-annotations"]);
+    expect([...nextChoices(graph, ["vue-legal-docs-import", "legal-annotation-kit"])].sort()).toEqual([
+      "legal-blocks-get-annotations",
+      "vue-iaa-metrics",
+    ]);
   });
 
   it("needs a database when a picked module only works with one", () => {
     const m = (id: string) => reg.modules[id]!;
     expect(kindFor([m("vue-legal-docs-import"), m("legal-annotation-kit")])).toBe("pipeline");
-    expect(kindFor([m("vue-legal-docs-import"), m("vue-legal-ml-builder")])).toBe("workspace");
+    expect(kindFor([m("vue-legal-docs-import"), m("legal-blocks-get-annotations"), m("vue-legal-ml-builder")])).toBe("workspace");
   });
 });

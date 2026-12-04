@@ -29,12 +29,18 @@ const {
   kind,
   stored,
   steps,
+  links,
+  signInAt,
   missing,
-  joined,
+  fits,
+  adaptersFor,
   onBoard,
   insert,
+  moveTo,
   remove,
-  move,
+  connect,
+  disconnect,
+  insertBetween,
   adopt,
   toggleStorage,
   startOver,
@@ -76,15 +82,6 @@ function onKey(e: KeyboardEvent) {
       e.preventDefault();
     }
     return;
-  }
-  if (kind.value === "pipeline" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
-    const idx = steps.value.findIndex((s) => s.node.id === selected.value);
-    const next = e.key === "ArrowRight" ? idx + 1 : idx - 1;
-    if (idx < 0 || next < 0 || next >= steps.value.length) return;
-    // Alt moves the chosen step, the keyboard's way of dragging it.
-    if (e.altKey) move(idx, e.key === "ArrowRight" ? idx + 2 : idx - 1);
-    else selected.value = steps.value[next]!.node.id;
-    e.preventDefault();
   }
 }
 
@@ -176,13 +173,20 @@ async function doExport() {
 
       <Board
         :steps="steps"
-        :joined="joined"
+        :links="links"
         :selected="selected"
         :stored="stored"
         :login="!!pipeline.login"
+        :sign-in-at="signInAt"
+        :fits="fits"
+        :adapters-for="adaptersFor"
         @insert="(id, at) => insert(registry.modules[id]!, at)"
-        @move="move"
-        @add-login="pipeline.login = true"
+        @move="moveTo"
+        @connect="connect"
+        @disconnect="disconnect"
+        @insert-between="insertBetween"
+        @add-login="(at) => { pipeline.login = true; signInAt = at; }"
+        @move-login="signInAt = $event"
         @remove-login="pipeline.login = false"
         @select="selected = $event"
         @remove="remove"

@@ -1,54 +1,69 @@
 // The platform being designed, and what it would take to export it.
 //
-// Separate from the screens because it is the part with opinions. Any block
-// may go anywhere on the board; whether the result joins up is answered by
-// `missing` and `joined`, and only export insists on it. None of that needs to
-// know how anything looks.
+// Separate from the screens because it is the part with opinions. Blocks sit
+// where they were dropped and connect however the person links them; whether
+// that adds up to something that can run is answered by `missing`, and only
+// export insists on it. None of this needs to know how anything looks.
 
 import { computed, ref, type Ref } from "vue";
-import type { Kind, Manifest, Node, Pipeline, Registry } from "@legal-blocks/manifest";
-import { exportKind, joins, notReady } from "@legal-blocks/manifest";
+import type { Kind, Link, Manifest, Node, Pipeline, Registry } from "@legal-blocks/manifest";
+import { adaptersBetween, exportKind, linkFits, notReady } from "@legal-blocks/manifest";
 import { configWithDefaults } from "@base/types";
 
-const blank = (): Pipeline => ({ version: 1, name: "", kind: "pipeline", nodes: [] });
+const blank = (): Pipeline => ({ version: 1, name: "", kind: "pipeline", nodes: [], links: [] });
 
 export interface Step {
   node: Node;
   manifest: Manifest | undefined;
 }
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** Where blocks go when nobody says: along a row, left to right. */
+const SPACING = 220;
+/** A block's footprint on the board, with room around it (StepCard: 152 × 104). */
+const FOOT_W = 172;
+const FOOT_H = 124;
+const ROW_Y = 120;
+const MARGIN = 40;
+
 export function usePlatformDraft(registry: Ref<Registry>) {
   /**
-   * A pipeline unless somebody asks for storage.
-   *
-   * There is no screen asking which of two things you are building. The
-   * difference is one capability — does this platform keep anything — so it is
-   * offered the way every other capability is: a card you add. Not adding it
-   * leaves a pipeline, the simpler thing, which is the right default for
-   * somebody who has not decided.
+   * A pipeline unless somebody asks for storage: the simpler thing, and the
+   * right default for somebody who has not decided.
    */
   const pipeline = ref<Pipeline>(blank());
   const selected = ref<string | null>(null);
   const problem = ref("");
+  /** Sign-in's place on the board. It is a block on the board, not a module. */
+  const signInAt = ref<Point>({ x: MARGIN, y: MARGIN });
 
   const kind = computed<Kind>(() => exportKind(pipeline.value));
   const stored = computed(() => kind.value === "workspace");
+  const links = computed<Link[]>(() => pipeline.value.links ?? []);
 
   const steps = computed<Step[]>(() =>
     pipeline.value.nodes.map((node) => ({ node, manifest: registry.value.modules[node.module] })),
   );
 
-  /**
-   * Why the design cannot be used as it stands: a tool whose input no other
-   * tool provides, or one that needs sign-in where there is none. Export
-   * waits until this is empty.
-   */
+  /** What keeps the design from exporting, in words. Export waits until it is empty. */
   const missing = computed(() => notReady(pipeline.value, registry.value));
 
-  /** Which steps read what the step before them produces, for the arrows. */
-  const joined = computed(() => joins(pipeline.value, registry.value));
+  const moduleOf = (id: string) => registry.value.modules[pipeline.value.nodes.find((n) => n.id === id)?.module ?? ""];
 
-  /** One of each module per platform — nothing is scoped to a step. */
+  function fits(link: Link): boolean {
+    return linkFits(pipeline.value, registry.value, link);
+  }
+
+  /** Adapters that would make a link that does not fit work. */
+  function adaptersFor(from: string, to: string): Manifest[] {
+    return adaptersBetween(registry.value, moduleOf(from), moduleOf(to));
+  }
+
+  /** One of each module per platform: nothing is scoped to a step. */
   function onBoard(m: Manifest): boolean {
     return pipeline.value.nodes.some((n) => n.module === m.id);
   }
@@ -60,48 +75,87 @@ export function usePlatformDraft(registry: Ref<Registry>) {
     return `${base}${n}`;
   }
 
+  function nextFree(): Point {
+    const right = Math.max(MARGIN - SPACING, ...pipeline.value.nodes.map((n) => n.position?.x ?? 0));
+    return { x: right + SPACING, y: ROW_Y };
+  }
+
   /**
-   * Puts a module on the board at a position, anywhere. Whether the result
-   * joins up is asked only at export (see `missing`): arranging first and
-   * tidying after is easier than a board that refuses each move.
+   * Puts a module on the board where it was dropped, and leaves it there.
+   * Returns the new node's id.
    */
-  function insert(m: Manifest, at = pipeline.value.nodes.length) {
-    if (onBoard(m)) return;
+  function insert(m: Manifest, at: Point = nextFree()): string | undefined {
+    if (onBoard(m)) return undefined;
     const node: Node = {
       id: nextId(m.id),
       module: m.id,
       label: m.name,
       config: configWithDefaults(m, { id: "", module: m.id, label: "" }, kind.value),
+      position: { x: Math.max(0, Math.round(at.x)), y: Math.max(0, Math.round(at.y)) },
     };
-    pipeline.value.nodes.splice(Math.max(0, Math.min(at, pipeline.value.nodes.length)), 0, node);
+    pipeline.value.nodes.push(node);
     selected.value = node.id;
     problem.value = "";
+    return node.id;
   }
 
-  function remove(index: number) {
-    const [gone] = pipeline.value.nodes.splice(index, 1);
-    if (gone && selected.value === gone.id) selected.value = null;
+  function moveTo(id: string, to: Point) {
+    const node = pipeline.value.nodes.find((n) => n.id === id);
+    if (node) node.position = { x: Math.max(0, Math.round(to.x)), y: Math.max(0, Math.round(to.y)) };
+  }
+
+  function remove(id: string) {
+    pipeline.value.nodes = pipeline.value.nodes.filter((n) => n.id !== id);
+    pipeline.value.links = links.value.filter((l) => l.from !== id && l.to !== id);
+    if (selected.value === id) selected.value = null;
     problem.value = "";
   }
 
   /**
-   * Moves a step so it ends up before the step now at `before` (or last, when
-   * `before` is the length). Positions are counted before the step is lifted
-   * out, which is how a drop target sees them.
+   * Draws a connection from one block's output to another's input. An input
+   * reads from one place, so a new link into it replaces the old one. Links
+   * that do not fit are drawn too; the board says what would fix them.
    */
-  function move(from: number, before: number) {
-    const nodes = [...pipeline.value.nodes];
-    const [moved] = nodes.splice(from, 1);
-    if (!moved) return;
-    nodes.splice(before > from ? before - 1 : before, 0, moved);
-    pipeline.value.nodes = nodes;
+  function connect(from: string, to: string) {
+    if (from === to) return;
+    pipeline.value.links = [...links.value.filter((l) => l.to !== to), { from, to }];
     problem.value = "";
   }
 
+  function disconnect(link: Link) {
+    pipeline.value.links = links.value.filter((l) => !(l.from === link.from && l.to === link.to));
+  }
+
+  /** The first free spot at or below a point, so a new block covers nothing. */
+  function clearOf(at: Point): Point {
+    const spot = { ...at };
+    const hits = () =>
+      pipeline.value.nodes.some(
+        (n) => n.position && Math.abs(n.position.x - spot.x) < FOOT_W && Math.abs(n.position.y - spot.y) < FOOT_H,
+      );
+    while (hits()) spot.y += FOOT_H;
+    return spot;
+  }
+
   /**
-   * Turning the database on and off. The board is the same line either way,
-   * so the blocks stay; a block that only works in the other kind is listed
-   * when exporting, like anything else that does not fit.
+   * Puts an adapter into a link: from → adapter → to. It goes halfway between
+   * the two blocks, moved down until it covers none, or is reused when it is
+   * already on the board.
+   */
+  function insertBetween(link: Link, adapter: Manifest) {
+    const a = pipeline.value.nodes.find((n) => n.id === link.from)?.position ?? nextFree();
+    const b = pipeline.value.nodes.find((n) => n.id === link.to)?.position ?? nextFree();
+    const existing = pipeline.value.nodes.find((n) => n.module === adapter.id)?.id;
+    const id = existing ?? insert(adapter, clearOf({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }));
+    if (!id) return;
+    disconnect(link);
+    connect(link.from, id);
+    connect(id, link.to);
+  }
+
+  /**
+   * Turning the database on and off. The blocks and links stay; a block that
+   * only works in the other kind is listed when exporting.
    */
   function toggleStorage() {
     pipeline.value = { ...pipeline.value, kind: stored.value ? "pipeline" : "workspace" };
@@ -110,21 +164,22 @@ export function usePlatformDraft(registry: Ref<Registry>) {
 
   /**
    * Replaces the board with a design built elsewhere (the blueprint): these
-   * modules in this order, sign-in or not, kept or not.
+   * modules along a row, each linked to the next, sign-in or not, kept or not.
    */
-  function adopt(modules: Manifest[], login: boolean, kind: Kind) {
-    pipeline.value = { ...blank(), name: pipeline.value.name, kind, login: login || undefined };
-    for (const m of modules) insert(m);
+  function adopt(modules: Manifest[], login: boolean, chosenKind: Kind) {
+    pipeline.value = { ...blank(), name: pipeline.value.name, kind: chosenKind, login: login || undefined };
+    signInAt.value = { x: MARGIN, y: MARGIN };
+    let previous: string | undefined;
+    modules.forEach((m, i) => {
+      const id = insert(m, { x: MARGIN + (login ? SPACING : 0) + i * SPACING, y: ROW_Y });
+      if (previous && id) connect(previous, id);
+      previous = id;
+    });
     selected.value = null;
   }
 
   function startOver() {
-    if (
-      pipeline.value.nodes.length > 0 &&
-      !confirm("Start over? This clears what you have built.")
-    ) {
-      return;
-    }
+    if (pipeline.value.nodes.length > 0 && !confirm("Start over? This clears what you have built.")) return;
     pipeline.value = blank();
     selected.value = null;
     problem.value = "";
@@ -137,12 +192,18 @@ export function usePlatformDraft(registry: Ref<Registry>) {
     kind,
     stored,
     steps,
+    links,
+    signInAt,
     missing,
-    joined,
+    fits,
+    adaptersFor,
     onBoard,
     insert,
+    moveTo,
     remove,
-    move,
+    connect,
+    disconnect,
+    insertBetween,
     adopt,
     toggleStorage,
     startOver,
