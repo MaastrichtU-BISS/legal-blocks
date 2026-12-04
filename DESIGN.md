@@ -97,7 +97,7 @@ components:
 - `field-edge` (#858C97) — input borders, 3:1 against the page so a field reads as a field.
 - `accent-success` (#10B981) emerald — success, completed states.
 - Neutrals are soft grays; accents are muted but distinct. No yellow.
-- **Block colours** (`--block-1` … `--block-11` in tokens.css): the one exception to the two accents. Each composer block has its own colour, used only for its border, icon and studs, never as a fill under text. Sign-in takes the first; modules the rest in order of their ids. Every one is at least 4.5:1 against the ground in both themes. Coral and teal keep their meaning as rings around a block: coral for chosen or picked, dashed teal for can be picked next.
+- **Block colours** (`--block-1` … `--block-11` in tokens.css): the one exception to the two accents. Each composer block has its own colour, used only for its border, icon and studs, never as a fill under text. Sign-in takes the first; modules the rest in order of their ids. Every one is at least 4.5:1 against the ground in both themes. A chosen or picked block is marked in its own colour (see Node); in the blueprint, blocks that cannot be picked are grey, colour included.
 
 **Dark mode:** optional. Dark uses soft charcoal surfaces (#0F1115 / #1A1D23) with off-white text; accents shift lighter for contrast (coral #F06A5F, teal #2DD4BF, emerald #34D399). Toggle is Light / Dark / System, persisted per browser. Modules keep their own styling.
 
@@ -120,7 +120,7 @@ Scale: display 32–56px / 700 (56px only on the landing hero); section heads 24
 ## Elevation & Depth
 
 - Depth via 1px borders on the white ground. Shadows are at most a 1–2px soft shadow on controls and nodes, and a light coral shadow under primary buttons; never a large drop shadow or a hard offset shadow.
-- The chosen node keeps its own border and gets a 2px coral outline 3px outside it.
+- The chosen node keeps its own colour: a heavier border, a faint wash of it and a soft 4px shadow.
 - No zero-offset glow; no radial halos.
 
 ## Shapes
@@ -132,8 +132,8 @@ Scale: display 32–56px / 700 (56px only on the landing hero); section heads 24
 
 - **Button:** 8px radius, 1px border, 8/20px padding, 14px / 600. Primary = coral fill; secondary = teal fill; default = surface with a rule border. Disabled = gray fill, gray ink, not-allowed cursor (never opacity alone).
 - **Input:** 8px radius, 1px `field-edge` border, label above.
-- **Node (pipeline step):** a brick. 8px radius, a 2px border in the block's own colour (dashed for an adapter), icon in that colour + title + package id in muted body text. Small studs stick out of two edges in the block's colour: hollow ones (a socket) for what it takes, solid ones for what it makes; their places along the edge stand for the data type, so an output's studs sit where the input studs of every block it feeds sit. On the board and the blueprint the studs are on the left and right, clear of the connection dot in the middle; in the block list they are on the top and bottom. The whole card is a button; chosen = a 2px coral outline 3px outside the border, never a coral fill.
-- **Connector:** a 2px coral curve with an arrowhead from one block's output dot to another's input dot, for a link that fits; a link that does not fit is a dashed grey curve with a hint beside it. A flowing coral dot along a 2px rule (`.lb-connector`) is defined in the base stylesheet but not yet used.
+- **Node (pipeline step):** a brick. 8px radius, a 2px border in the block's own colour (dashed for an adapter), icon in that colour + title + package id in muted body text. Small studs stick out of two edges in the block's colour: hollow ones (a socket) for what it takes, solid ones for what it makes; their places along the edge stand for the data type, so an output's studs sit where the input studs of every block it feeds sit. On the board and the blueprint the studs are on the left and right, clear of the connection dot in the middle; in the block list they are on the top and bottom. The whole card is a button; chosen = its border doubled, a 12% wash of its own colour and a soft shadow, never a coral fill or a ring around it.
+- **Connector:** a 2px ink curve (near black; off-white in dark mode) with an arrowhead from one block's output dot to another's input dot, for a link that fits; ink rather than coral so arrows stand apart from the coloured blocks; a link that does not fit is a dashed grey curve with a hint beside it. A flowing coral dot along a 2px rule (`.lb-connector`) is defined in the base stylesheet but not yet used.
 - **Card:** 12px radius, surface background, 1px border. No nested cards.
 - **Nav link:** text only, no border or fill; hover turns it teal; the current page has a 2px teal underline.
 - **Status:** a label in words. A pulse dot (`.status-dot`) is allowed only next to a label for a real running state, never as decoration.
@@ -179,3 +179,4 @@ Scale: display 32–56px / 700 (56px only on the landing hero); section heads 24
 | 2026-12-04 | The blueprint picks subtrees, not only one path. Importing a CSV asks, in a small modal, which column holds the full text (preset: a column named `text`, else the one with the longest values) | A design is often one source feeding two uses; a CSV's text column cannot be guessed safely, and the wrong one would be annotated |
 | 2026-12-04 | The blueprint no longer guesses which arrows to keep: a pick connects from every pick that feeds it, and arrows are clicked to drop or add. Agreement metrics and Explore documents hand nothing on | Dropping "shortcut" arrows turned a tree into one line; what the person sees connected is what they get |
 | 2026-12-04 | Composer blocks look like bricks: each has its own border colour (11 `--block-N` tokens) and small studs whose places stand for the data type, hollow for what it takes and solid for what it makes. Chosen and pickable become rings outside the border | The composer is meant to feel like snapping pieces together; studs that line up show which pieces fit before any arrow is drawn. The colours stay off text and fills, so the two accents keep their meaning |
+| 2026-12-04 | Arrows are ink, not coral; a chosen block is marked in its own colour (heavier border, faint wash, soft shadow) instead of a coral ring; the blueprint drops its teal ring for pickable blocks | With every block in its own colour, coral arrows were one more colour among many, and a coral ring around the chosen block was too loud |
