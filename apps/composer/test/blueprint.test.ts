@@ -2,7 +2,18 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import type { Registry } from "@legal-blocks/manifest";
 import { loadRegistry } from "../../../packages/manifest/src/registry-fs";
-import { blueprintGraph, kindFor, layoutBlueprint, nextChoices, pickedLinks, SIGN_IN, unpick } from "../app/composables/blueprint";
+import {
+  blueprintGraph,
+  kindFor,
+  layoutBlueprint,
+  nextChoices,
+  NO_PICKS,
+  pickBlock,
+  SIGN_IN,
+  toggleLink,
+  unpickBlock,
+  type Picks,
+} from "../app/composables/blueprint";
 
 let reg: Registry;
 beforeAll(async () => {
@@ -48,33 +59,62 @@ describe("the blueprint graph", () => {
     expect(nextChoices(graph, ["vue-legal-docs-import", "legal-annotation-kit"]).has("legal-blocks-get-annotations")).toBe(true);
   });
 
-  it("keeps the picks' arrows, without shortcuts a longer picked route covers", () => {
+  const IMPORT = "vue-legal-docs-import";
+  const ANNOTATE = "legal-annotation-kit";
+  const METRICS = "vue-iaa-metrics";
+  const GET = "legal-blocks-get-annotations";
+  const TRAIN = "vue-legal-ml-builder";
+  const arrows = (p: Picks) => p.links.map((l) => `${l.from}>${l.to}`).sort();
+  const pickAll = (ids: string[]) => {
     const graph = blueprintGraph(reg);
-    const links = (ids: string[]) => pickedLinks(graph, ids).map((e) => `${e.from}>${e.to}`).sort();
-    expect(links(["vue-legal-docs-import", "legal-annotation-kit", "legal-blocks-get-annotations"])).toEqual([
-      "legal-annotation-kit>legal-blocks-get-annotations",
-      "vue-legal-docs-import>legal-annotation-kit",
-    ]);
-    // Two sources feeding one block keep both arrows.
-    expect(links(["vue-legal-docs-import", "vue-legal-query-builder", "legal-blocks-full-text", "legal-annotation-kit"])).toEqual([
-      "legal-blocks-full-text>legal-annotation-kit",
-      "vue-legal-docs-import>legal-annotation-kit",
-      "vue-legal-query-builder>legal-blocks-full-text",
+    return ids.reduce((p, id) => pickBlock(graph, p, id), NO_PICKS);
+  };
+
+  it("connects a pick from every pick that feeds it", () => {
+    const p = pickAll([IMPORT, ANNOTATE, METRICS, GET, TRAIN]);
+    expect(p.blocks).toEqual([IMPORT, ANNOTATE, METRICS, GET, TRAIN]);
+    expect(arrows(p)).toEqual([
+      `${ANNOTATE}>${GET}`,
+      `${ANNOTATE}>${METRICS}`,
+      `${GET}>${TRAIN}`,
+      `${IMPORT}>${ANNOTATE}`,
+      `${IMPORT}>${GET}`,
     ]);
   });
 
-  it("takes a pick back with whatever only it fed", () => {
+  it("drops a kept arrow, and adds one from a pick", () => {
     const graph = blueprintGraph(reg);
-    const picked = ["vue-legal-docs-import", "legal-annotation-kit", "vue-iaa-metrics", "legal-blocks-get-annotations"];
-    expect(unpick(graph, picked, "legal-annotation-kit")).toEqual(["vue-legal-docs-import", "legal-blocks-get-annotations"]);
-    expect(unpick(graph, picked, "vue-legal-docs-import")).toEqual([]);
+    const p = pickAll([IMPORT, ANNOTATE, GET]);
+    const dropped = toggleLink(graph, p, { from: IMPORT, to: GET });
+    expect(arrows(dropped)).toEqual([`${ANNOTATE}>${GET}`, `${IMPORT}>${ANNOTATE}`]);
+    expect(arrows(toggleLink(graph, dropped, { from: IMPORT, to: GET }))).toEqual(arrows(p));
+    // Adding an arrow to a block not yet picked picks it.
+    const more = toggleLink(graph, p, { from: ANNOTATE, to: METRICS });
+    expect(more.blocks).toContain(METRICS);
+    // An arrow from a block that is not picked is not added.
+    expect(toggleLink(graph, p, { from: METRICS, to: GET })).toBe(p);
+  });
+
+  it("takes back a block left with no arrow in, and whatever only it fed", () => {
+    const graph = blueprintGraph(reg);
+    const p = pickAll([IMPORT, ANNOTATE, METRICS, GET, TRAIN]);
+    expect(unpickBlock(graph, p, ANNOTATE).blocks).toEqual([IMPORT, GET, TRAIN]);
+    expect(unpickBlock(graph, p, IMPORT)).toEqual(NO_PICKS);
+    expect(toggleLink(graph, p, { from: ANNOTATE, to: METRICS }).blocks).toEqual([IMPORT, ANNOTATE, GET, TRAIN]);
+  });
+
+  it("lets Agreement metrics end a branch: it hands nothing on", () => {
+    const graph = blueprintGraph(reg);
+    expect(graph.edges.some((e) => e.from === METRICS)).toBe(false);
   });
 
   it("needs a database when a picked module only works with one, or the picks branch", () => {
     const m = (id: string) => reg.modules[id]!;
-    const graph = blueprintGraph(reg);
     const branched = ["vue-legal-docs-import", "legal-annotation-kit", "vue-legal-docs-visualizer"].map(m);
-    expect(kindFor([m("vue-legal-query-builder"), m("vue-legal-docs-visualizer"), m("legal-blocks-full-text")], pickedLinks(graph, ["vue-legal-query-builder", "vue-legal-docs-visualizer", "legal-blocks-full-text"]))).toBe("pipeline");
+    const both = pickAll(["vue-legal-query-builder", "vue-legal-docs-visualizer", "legal-blocks-full-text"]);
+    expect(kindFor(both.blocks.map(m), both.links)).toBe("workspace");
+    const line = toggleLink(blueprintGraph(reg), both, { from: "vue-legal-query-builder", to: "legal-blocks-full-text" });
+    expect(kindFor(line.blocks.map(m), line.links)).toBe("pipeline");
     expect(kindFor(branched, [{ from: "vue-legal-docs-import", to: "legal-annotation-kit" }])).toBe("workspace");
     expect(kindFor([m("vue-legal-docs-import"), m("legal-annotation-kit")], [{ from: "vue-legal-docs-import", to: "legal-annotation-kit" }])).toBe("pipeline");
     expect(kindFor([m("vue-legal-docs-import"), m("legal-blocks-get-annotations"), m("vue-legal-ml-builder")])).toBe("workspace");

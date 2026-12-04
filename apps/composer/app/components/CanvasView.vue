@@ -32,6 +32,8 @@ const props = withDefaults(
     connectingFrom?: string | null;
     drawing?: { from: Point; to: Point } | null;
     lanesOf?: (l: Link) => Lane[] | undefined;
+    /** Which arrows a click selects; on the board, all of them. */
+    linkClickable?: (l: Link) => boolean;
     width: number;
     height: number;
   }>(),
@@ -70,7 +72,7 @@ const inAt = (id: string) => {
       :drawing="drawing"
       :width="width"
       :height="height"
-      :clickable="editable"
+      :clickable="linkClickable ?? (() => editable)"
       :lanes-of="lanesOf"
       @select="emit('selectLink', $event)"
     />

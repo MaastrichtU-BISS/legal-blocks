@@ -19,8 +19,8 @@ const props = defineProps<{
   linkClass: (l: Link) => string;
   /** The line being drawn: from an output dot to the pointer. */
   drawing: { from: Point; to: Point } | null;
-  /** Whether a click selects a link (the board) or nothing happens (the blueprint). */
-  clickable: boolean;
+  /** Whether a click on this link selects it. */
+  clickable: (l: Link) => boolean;
   /** Lanes an arrow runs along across the columns it passes (the blueprint). */
   lanesOf?: (l: Link) => Lane[] | undefined;
   width: number;
@@ -79,7 +79,7 @@ function head(classes: string): string | undefined {
     <template v-for="l in links" :key="`${l.from}-${l.to}`">
       <template v-if="outAt(l.from) && inAt(l.to)">
         <!-- A wide invisible stroke, so the thin line is easy to click. -->
-        <path v-if="clickable" class="hit" :d="route(l, outAt(l.from)!, inAt(l.to)!)" @click.stop="emit('select', l)" />
+        <path v-if="clickable(l)" class="hit" :d="route(l, outAt(l.from)!, inAt(l.to)!)" @click.stop="emit('select', l)" />
         <path
           class="link"
           :class="linkClass(l)"

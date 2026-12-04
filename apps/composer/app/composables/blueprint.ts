@@ -5,10 +5,12 @@
 // module sits one column right of the furthest module that can feed it, so
 // every arrow points rightwards. Building is picking blocks in it: modules
 // that need nothing, and anything a picked module feeds, so picks can branch
-// into a tree (or a few) where the platform keeps a database. Sign-in has no
-// edges and can be picked at any time.
+// into a tree (or a few) where the platform keeps a database. The arrows kept
+// are the person's, not guessed: a block comes in connected from every pick
+// that feeds it, and any arrow can be dropped or added. Sign-in has no edges
+// and can be picked at any time.
 
-import type { Kind, Manifest, Registry } from "@legal-blocks/manifest";
+import type { Kind, Link, Manifest, Registry } from "@legal-blocks/manifest";
 import { accepts, feeds, inputOf, supportsKind } from "@legal-blocks/manifest";
 
 export const SIGN_IN = "sign-in";
@@ -89,41 +91,59 @@ export function nextChoices(graph: Blueprint, picked: string[]): Set<string> {
   return new Set([...starts, ...fed].filter((id) => !picked.includes(id)));
 }
 
+/** What has been picked: blocks in the order they were picked, and the arrows kept between them. */
+export interface Picks {
+  blocks: string[];
+  links: Link[];
+}
+
+export const NO_PICKS: Picks = { blocks: [], links: [] };
+
+const same = (a: Link, b: Link) => a.from === b.from && a.to === b.to;
+
 /**
- * The connections between picked modules that the design keeps: every arrow
- * between two picks, except one a longer picked route already covers. Import
- * → Annotate → Get annotations keeps those two, not Import → Get annotations
- * as well; Import → Annotate and Get full text → Annotate both stay.
+ * Picks a block, connected from every pick that can feed it: picked after
+ * Import and Annotate, Get annotations takes from both. An arrow not wanted
+ * is dropped with toggleLink.
  */
-export function pickedLinks(graph: Blueprint, picked: string[]): BlueprintEdge[] {
-  const inside = graph.edges.filter((e) => picked.includes(e.from) && picked.includes(e.to));
-  const reaches = (from: string, to: string, skip: BlueprintEdge): boolean => {
-    const seen = new Set<string>();
-    const walk = (at: string): boolean => {
-      if (at === to) return true;
-      if (seen.has(at)) return false;
-      seen.add(at);
-      return inside.some((e) => e !== skip && e.from === at && walk(e.to));
-    };
-    return walk(from);
-  };
-  return inside.filter((e) => !reaches(e.from, e.to, e));
+export function pickBlock(graph: Blueprint, picks: Picks, id: string): Picks {
+  if (picks.blocks.includes(id) || !nextChoices(graph, picks.blocks).has(id)) return picks;
+  const into = graph.edges.filter((e) => e.to === id && picks.blocks.includes(e.from));
+  return { blocks: [...picks.blocks, id], links: [...picks.links, ...into.map(({ from, to }) => ({ from, to }))] };
 }
 
 /**
- * Takes a pick back, and any pick that then has nothing picked to feed it:
- * a block that needs input keeps its place only while something picked
- * still feeds it.
+ * Drops a kept arrow, or keeps an arrow from a pick, picking the block it
+ * leads to if it is not picked yet.
  */
-export function unpick(graph: Blueprint, picked: string[], id: string): string[] {
-  let left = picked.filter((p) => p !== id);
+export function toggleLink(graph: Blueprint, picks: Picks, link: Link): Picks {
+  if (picks.links.some((l) => same(l, link))) {
+    return withoutOrphans(graph, { blocks: picks.blocks, links: picks.links.filter((l) => !same(l, link)) });
+  }
+  if (!picks.blocks.includes(link.from) || !graph.edges.some((e) => same(e, link))) return picks;
+  const blocks = picks.blocks.includes(link.to) ? picks.blocks : [...picks.blocks, link.to];
+  return { blocks, links: [...picks.links, { from: link.from, to: link.to }] };
+}
+
+/** Takes a pick back, with its arrows and whatever only it fed. */
+export function unpickBlock(graph: Blueprint, picks: Picks, id: string): Picks {
+  return withoutOrphans(graph, {
+    blocks: picks.blocks.filter((b) => b !== id),
+    links: picks.links.filter((l) => l.from !== id && l.to !== id),
+  });
+}
+
+/** A block that needs input keeps its place only while a kept arrow feeds it. */
+function withoutOrphans(graph: Blueprint, picks: Picks): Picks {
+  let { blocks, links } = picks;
   for (;;) {
-    const orphan = left.find((p) => {
-      const m = graph.nodes.find((n) => n.id === p)?.manifest;
-      return m && needs(m) && !graph.edges.some((e) => e.to === p && left.includes(e.from));
+    const orphan = blocks.find((b) => {
+      const m = graph.nodes.find((n) => n.id === b)?.manifest;
+      return m && needs(m) && !links.some((l) => l.to === b);
     });
-    if (!orphan) return left;
-    left = left.filter((p) => p !== orphan);
+    if (!orphan) return { blocks, links };
+    blocks = blocks.filter((b) => b !== orphan);
+    links = links.filter((l) => l.from !== orphan && l.to !== orphan);
   }
 }
 
@@ -144,9 +164,9 @@ export function kindFor(picked: Manifest[], links: { from: string; to: string }[
  * The picked modules and their links as a graph of their own, with columns
  * worked out again, so the board can lay them out like the blueprint.
  */
-export function pickedGraph(graph: Blueprint, picked: string[]): Blueprint {
-  const edges = pickedLinks(graph, picked);
-  const nodes = graph.nodes.filter((n) => picked.includes(n.id)).map((n) => ({ ...n, rank: 0, row: 0 }));
+export function pickedGraph(graph: Blueprint, picks: Picks): Blueprint {
+  const edges = graph.edges.filter((e) => picks.links.some((l) => same(l, e)));
+  const nodes = graph.nodes.filter((n) => picks.blocks.includes(n.id)).map((n) => ({ ...n, rank: 0, row: 0 }));
   for (let pass = 0; pass < nodes.length; pass++) {
     for (const e of edges) {
       const from = nodes.find((n) => n.id === e.from)!;

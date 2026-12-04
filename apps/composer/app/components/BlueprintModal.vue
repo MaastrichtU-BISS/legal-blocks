@@ -3,10 +3,11 @@
 // same blocks and arrows as the board (CanvasView), laid out in columns so
 // every arrow can be followed (layoutBlueprint).
 //
-// Nothing here can be moved, connected or removed. The person picks blocks: a
-// block that needs nothing, then anything a pick feeds, so picks can branch
-// (see blueprint.ts). Clicking a pick takes it back, with whatever only it
-// fed. Sign-in can be switched on at any time. OK puts the picks on the board
+// Nothing here can be moved or removed. The person picks blocks: a block that
+// needs nothing, then anything a pick feeds, so picks can branch (see
+// blueprint.ts). A pick comes in connected from every pick that feeds it; an
+// arrow is clicked to drop it, or a teal one to add it. Clicking a pick takes
+// it back, with whatever only it fed. Sign-in can be switched on at any time. OK puts the picks on the board
 // as the current design, laid out the same way, with a database when a pick
 // only works with one or the picks are not one line.
 
@@ -20,10 +21,13 @@ import {
   kindFor,
   layoutBlueprint,
   nextChoices,
+  NO_PICKS,
+  pickBlock,
   pickedGraph,
-  pickedLinks,
   SIGN_IN,
-  unpick,
+  toggleLink,
+  unpickBlock,
+  type Picks,
   type Spot,
 } from "../composables/blueprint";
 
@@ -34,11 +38,12 @@ const emit = defineEmits<{
 }>();
 
 const graph = computed(() => blueprintGraph(props.registry));
-const path = ref<string[]>([]);
+const picks = ref<Picks>(NO_PICKS);
+const path = computed(() => picks.value.blocks);
+const kept = computed(() => picks.value.links);
 const login = ref(false);
 const choices = computed(() => nextChoices(graph.value, path.value));
 const picked = computed(() => path.value.map((id) => props.registry.modules[id]!));
-const kept = computed(() => pickedLinks(graph.value, path.value));
 const kind = computed(() => kindFor(picked.value, kept.value));
 
 const layout = computed(() => layoutBlueprint(graph.value, (n) => heightOf(n.manifest)));
@@ -75,25 +80,33 @@ function badgeOf(id: string): string | undefined {
 
 function linkClass(l: Link): string {
   if (kept.value.some((k) => k.from === l.from && k.to === l.to)) return "on-path";
-  if (path.value.includes(l.from) && choices.value.has(l.to)) return "offered";
+  if (canKeep(l)) return "offered";
   return path.value.length ? "faint" : "plain";
 }
 
+/** An arrow from a pick to a block that is picked or can be. */
+const canKeep = (l: Link) => path.value.includes(l.from) && (choices.value.has(l.to) || path.value.includes(l.to));
+const clickable = (l: Link) => kept.value.some((k) => k.from === l.from && k.to === l.to) || canKeep(l);
+
 function pick(id: string) {
   if (id === SIGN_IN) login.value = !login.value;
-  else if (path.value.includes(id)) path.value = unpick(graph.value, path.value, id);
-  else if (choices.value.has(id)) path.value = [...path.value, id];
+  else if (path.value.includes(id)) picks.value = unpickBlock(graph.value, picks.value, id);
+  else picks.value = pickBlock(graph.value, picks.value, id);
+}
+
+function toggle(l: Link) {
+  picks.value = toggleLink(graph.value, picks.value, l);
 }
 
 function startAgain() {
-  path.value = [];
+  picks.value = NO_PICKS;
   login.value = false;
 }
 
 function ok() {
-  const own = pickedGraph(graph.value, path.value);
+  const own = pickedGraph(graph.value, picks.value);
   const at = layoutBlueprint(own, (n) => heightOf(n.manifest)).spots;
-  emit("choose", picked.value, login.value, kind.value, kept.value.map((e) => ({ from: e.from, to: e.to })), at);
+  emit("choose", picked.value, login.value, kind.value, kept.value, at);
 }
 
 const dialog = ref<HTMLElement | null>(null);
@@ -114,8 +127,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
         <div>
           <h2 id="blueprint-title">Build from blueprint</h2>
           <p class="muted">
-            Every connection blocks can make. Click a starting block, then any block your picks feed: picks can
-            branch. Click a pick again to take it back.
+            Every connection blocks can make. Click a starting block, then any block your picks feed: it connects
+            to every pick that feeds it. Click an arrow to drop it, or a teal one to add it. Click a pick again to
+            take it back.
           </p>
         </div>
         <button class="close" aria-label="Close" @click="emit('close')">×</button>
@@ -130,9 +144,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
           :mark-of="markOf"
           :badge-of="badgeOf"
           :lanes-of="lanesOf"
+          :link-clickable="clickable"
           :width="size.width"
           :height="size.height"
           @pick="pick"
+          @select-link="toggle"
         />
       </div>
 
