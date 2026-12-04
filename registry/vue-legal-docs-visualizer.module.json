@@ -1,7 +1,7 @@
 {
   "id": "vue-legal-docs-visualizer",
   "name": "Explore documents",
-  "description": "Table and citation-graph views over a set of legal documents. Passes its input through, so it can sit anywhere in a chain.",
+  "description": "Table and citation-graph views over a set of legal documents. It ends a branch: nothing connects after it.",
   "icon": "graph",
   "version": "1.1.0",
   "kind": "ui",
