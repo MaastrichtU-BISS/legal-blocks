@@ -40,5 +40,6 @@
       "help": "Fetching text is one request per ten judgments, so a search with hundreds of results would take a while. The first ones the search returns are fetched."
     }
   ],
-  "storage": true
+  "storage": true,
+  "role": "adapter"
 }

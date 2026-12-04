@@ -1,0 +1,39 @@
+{
+  "id": "legal-blocks-get-annotations",
+  "name": "Get annotations",
+  "description": "Turns an annotation task, or imported documents such as a CSV, into training data for Train models. From a task it asks which label counts when annotators differ; from documents, which columns hold the text and the label (text and label when they exist).",
+  "icon": "annotate",
+  "version": "0.1.0",
+  "kind": "ui",
+  "runtime": "web",
+  "entry": {
+    "package": "legal-blocks-get-annotations",
+    "component": "GetAnnotations"
+  },
+  "host": "TrainingSource",
+  "role": "adapter",
+  "worksIn": [
+    "workspace"
+  ],
+  "services": [
+    "ml"
+  ],
+  "inputs": [
+    {
+      "name": "source",
+      "type": "annotated-task@1",
+      "required": true,
+      "alsoAccepts": [
+        "corpus@1"
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "name": "training",
+      "type": "training-set@1"
+    }
+  ],
+  "config": [],
+  "storage": true
+}

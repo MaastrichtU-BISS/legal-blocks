@@ -2,11 +2,12 @@
 // pipeline.json plus the platform image is the entire exported product, which
 // is why nothing here is specific to any one module.
 //
-// The order is the wiring. A pipeline runs its steps front to back and nobody
-// can skip one, so step 2 reads what step 1 produced — there is nothing for a
-// connection to say that the position does not already say. This used to be a
-// graph with an explicit edge list, and the edges only ever described the
-// chain the composer had already laid out.
+// In the exported file the order is the wiring: a pipeline runs its steps
+// front to back, so step 2 reads what step 1 produced. While it is being
+// designed, though, blocks sit where they were dropped and the person draws
+// the connections, so a design also carries `links` and each node a
+// `position`. Export turns the links into the order and leaves both out (see
+// links.ts). A design without `links` is read the old way, by its order.
 
 import type { Kind } from "./kinds.js";
 import type { Manifest, Port, Registry } from "./manifest.js";
@@ -21,6 +22,14 @@ export interface Node {
   module: string;
   label?: string;
   config?: Record<string, unknown>;
+  /** Where the block sits on the composer's board. Design only; not exported. */
+  position?: { x: number; y: number };
+}
+
+/** A connection the person drew: `from`'s output feeds `to`'s input. Node ids. */
+export interface Link {
+  from: string;
+  to: string;
 }
 
 /** The exported platform's definition. */
@@ -46,6 +55,8 @@ export interface Pipeline {
   login?: boolean;
   /** The steps, in the order they run. */
   nodes: Node[];
+  /** The connections drawn in the composer. Design only; not exported. */
+  links?: Link[];
 }
 
 /** What this is, defaulting to a workspace. */

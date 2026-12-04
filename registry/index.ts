@@ -20,6 +20,7 @@ import vueLegalProjectManager from "./vue-legal-project-manager.module.json";
 import vueLegalMlBuilder from "./vue-legal-ml-builder.module.json";
 import legalBlocksFullText from "./legal-blocks-full-text.module.json";
 import vueFairPublisher from "./vue-fair-publisher.module.json";
+import legalBlocksGetAnnotations from "./legal-blocks-get-annotations.module.json";
 
 export const manifests: unknown[] = [
   legalAnnotationKit,
@@ -31,6 +32,7 @@ export const manifests: unknown[] = [
   vueLegalMlBuilder,
   legalBlocksFullText,
   vueFairPublisher,
+  legalBlocksGetAnnotations,
 ];
 
 export { adapters };

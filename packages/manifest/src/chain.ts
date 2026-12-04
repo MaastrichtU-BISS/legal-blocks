@@ -1,64 +1,76 @@
-// Whether the steps of a design join up, and what to say when they do not.
+// What keeps a design from being exported, as far as its blocks and links go.
 //
-// The composer lets blocks go anywhere and checks only when somebody exports:
-// a board you can arrange freely and then tidy is easier to think on than one
-// that refuses each move. So this is asked of whatever order the board is in.
+// The composer lets blocks go anywhere and connect anyhow, and checks only
+// when somebody exports: a board you can play with and then tidy is easier to
+// think on than one that refuses each move. So this is asked of whatever the
+// board holds, and says, where it can, which adapter would fix a link.
 
-import type { Manifest, Registry } from "./manifest.js";
-import { canConnect, supportsKind } from "./manifest.js";
+import type { Registry } from "./manifest.js";
+import { supportsKind } from "./manifest.js";
 import type { Pipeline } from "./pipeline.js";
 import { exportKind } from "./pipeline.js";
-import { nounFor } from "./sources.js";
+import { adaptersBetween, feeds, inputOf, linksOf } from "./links.js";
+import { nounFor } from "./nouns.js";
 
-function required(m: Manifest | undefined) {
-  return m?.inputs?.find((p) => p.required);
+function list(names: string[]): string {
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : (names[0] ?? "");
 }
 
-/**
- * For each step of a pipeline, whether it reads what the step before it
- * produces: joins[i] is the join between step i - 1 and step i, and joins[0]
- * is false. A step that starts a chain of its own joins nothing.
- */
-export function joins(p: Pipeline, reg: Registry): boolean[] {
-  return p.nodes.map((node, i) => {
-    if (i === 0) return false;
-    const input = required(reg.modules[node.module]);
-    const before = reg.modules[p.nodes[i - 1]!.module];
-    return !!input && (before?.outputs ?? []).some((out) => canConnect(reg, out.type, input.type));
-  });
-}
-
-/** Why the steps, in this order and this kind of platform, cannot be exported. */
 export function chainProblems(p: Pipeline, reg: Registry): string[] {
   const kind = exportKind(p);
-  const name = (i: number) => {
-    const node = p.nodes[i]!;
-    return node.label || reg.modules[node.module]?.name || node.module;
-  };
+  const byId = new Map(p.nodes.map((n) => [n.id, n]));
+  const moduleOf = (id: string) => reg.modules[byId.get(id)?.module ?? ""];
+  const name = (id: string) => byId.get(id)?.label || moduleOf(id)?.name || id;
+  const links = linksOf(p, reg).filter((l) => byId.has(l.from) && byId.has(l.to));
   const problems: string[] = [];
-  const joined = joins(p, reg);
 
-  p.nodes.forEach((node, i) => {
+  for (const node of p.nodes) {
     const m = reg.modules[node.module];
-    if (!m) return;
-    if (!supportsKind(m, kind)) {
+    if (m && !supportsKind(m, kind)) {
       problems.push(
         kind === "workspace"
-          ? `${name(i)} only works without a database. Remove it, or remove the database.`
-          : `${name(i)} needs a database. Add the database, or remove it.`,
+          ? `${name(node.id)} only works without a database. Remove it, or remove the database.`
+          : `${name(node.id)} needs a database. Add the database, or remove it.`,
       );
-      return;
     }
-    if (kind !== "pipeline" || joined[i]) return;
+  }
 
-    const input = required(m);
-    if (i === 0 && input) {
-      problems.push(`${name(i)} needs ${nounFor(input.type)} to work on, so it cannot go first. Put a step that provides them before it.`);
-    } else if (i > 0 && input) {
-      problems.push(`${name(i)} cannot read what ${name(i - 1)} produces: it needs ${nounFor(input.type)}.`);
-    } else if (i > 0) {
-      problems.push(`${name(i)} starts a chain of its own, so it cannot follow ${name(i - 1)}. Move it to the start.`);
+  for (const l of links) {
+    const from = moduleOf(l.from);
+    const to = moduleOf(l.to);
+    if (feeds(reg, from, to)) continue;
+    const input = inputOf(to);
+    if (!input) {
+      problems.push(`${name(l.to)} starts a chain of its own, so nothing can feed it. Remove the connection from ${name(l.from)}.`);
+      continue;
     }
-  });
+    const via = adaptersBetween(reg, from, to).map((a) => a.name);
+    problems.push(
+      `${name(l.from)} cannot feed ${name(l.to)}: it needs ${nounFor(input.type)}.` +
+        (via.length ? ` Put ${list(via)} in between.` : ""),
+    );
+  }
+
+  for (const node of p.nodes) {
+    const input = inputOf(reg.modules[node.module]);
+    if (!input || links.some((l) => l.to === node.id)) continue;
+    const providers = Object.values(reg.modules)
+      .filter((m) => m.id !== node.module && supportsKind(m, kind) && feeds(reg, m, reg.modules[node.module]))
+      .map((m) => m.name);
+    problems.push(
+      `${name(node.id)} needs ${nounFor(input.type)}, but nothing is connected to it.` +
+        (providers.length ? ` Connect ${list(providers)} to it.` : ""),
+    );
+  }
+
+  if (kind === "pipeline" && p.nodes.length > 1) {
+    for (const node of p.nodes) {
+      const out = links.filter((l) => l.from === node.id).length;
+      if (out > 1) problems.push(`${name(node.id)} feeds more than one block, but a pipeline runs as one line.`);
+      if (out === 0 && !links.some((l) => l.to === node.id)) {
+        problems.push(`${name(node.id)} is not connected to the other blocks.`);
+      }
+    }
+  }
   return problems;
 }

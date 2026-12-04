@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import type { Registry } from "../src/index.js";
-import { chainProblems, describeUnmet, exportKind, joins, notReady, order, parsePipeline, requiresLogin, serviceIds, unmetInputs } from "../src/index.js";
+import { adaptersBetween, chainOrder, chainProblems, exportKind, forExport, notReady, order, parsePipeline, requiresLogin, serviceIds } from "../src/index.js";
 import { loadRegistry } from "../src/registry-fs.js";
 
 const REGISTRY_DIR = fileURLToPath(new URL("../../../registry", import.meta.url));
@@ -190,42 +190,26 @@ describe("what a stored platform needs", () => {
     );
 
   it("is satisfied when every tool's input comes from another tool", () => {
-    expect(unmetInputs(parsePipeline(flagship, reg), reg)).toEqual([]);
+    expect(notReady(parsePipeline(flagship, reg), reg)).toEqual([]);
   });
 
   it("names a tool with nothing to read and what would feed it", () => {
-    const [unmet, ...rest] = unmetInputs(workspace(["legal-annotation-kit"]), reg);
-    expect(rest).toEqual([]);
-    expect(describeUnmet(unmet!)).toMatch(/^Annotate needs documents, but nothing in this platform provides them\. Add .*Import documents/);
+    expect(notReady(workspace(["legal-annotation-kit"]), reg)).toEqual([
+      expect.stringMatching(/^Annotate needs documents, but nothing is connected to it\. Connect .*Import documents.* to it\.$/),
+    ]);
   });
 
   it("does not count a tool passing its own input on as a source of it", () => {
-    const unmet = unmetInputs(workspace(["vue-legal-docs-visualizer"]), reg);
-    expect(unmet.map((u) => u.module.id)).toEqual(["vue-legal-docs-visualizer"]);
-  });
-
-  it("follows a chain inside the workspace", () => {
-    const unmet = unmetInputs(workspace(["legal-annotation-kit", "vue-iaa-metrics"]), reg);
-    expect(unmet.map((u) => u.module.id)).toEqual(["legal-annotation-kit"]);
-  });
-
-  it("asks Train models for documents to train on, like Annotate", () => {
-    const [unmet] = unmetInputs(workspace(["vue-legal-ml-builder"]), reg);
-    expect(describeUnmet(unmet!)).toMatch(/^Train models needs documents.*Import documents/);
-    expect(unmetInputs(workspace(["vue-legal-docs-import", "vue-legal-ml-builder"]), reg)).toEqual([]);
+    expect(notReady(workspace(["vue-legal-docs-visualizer"]), reg)).toHaveLength(1);
   });
 
   it("asks Publish to Zenodo for something trained, and for sign-in", () => {
     const signedIn = (nodes: string[]) => ({ ...workspace(nodes), login: true });
     expect(notReady(workspace(["vue-legal-docs-import", "vue-fair-publisher"]), reg)).toEqual([
-      expect.stringMatching(/^Publish to Zenodo needs trained datasets and models.*Add Train models\.$/),
+      expect.stringMatching(/^Publish to Zenodo needs trained datasets and models, but nothing is connected to it\. Connect Train models to it\.$/),
       "Publish to Zenodo acts as each person, so this platform needs Sign-in. Add Sign-in.",
     ]);
-    expect(notReady(signedIn(["vue-legal-docs-import", "vue-legal-ml-builder", "vue-fair-publisher"]), reg)).toEqual([]);
-  });
-
-  it("asks nothing of a pipeline, which cannot be built this way", () => {
-    expect(unmetInputs(parsePipeline(explorer, reg), reg)).toEqual([]);
+    expect(notReady(signedIn(["vue-legal-docs-import", "legal-blocks-get-annotations", "vue-legal-ml-builder", "vue-fair-publisher"]), reg)).toEqual([]);
   });
 });
 
@@ -258,42 +242,66 @@ describe("search to annotation", () => {
       }),
       reg,
     );
-    expect(unmetInputs(p, reg)).toEqual([]);
+    expect(notReady(p, reg)).toEqual([]);
   });
 });
 
 describe("a board arranged freely, checked at export", () => {
-  const board = (kind: "pipeline" | "workspace", modules: string[]) => ({
+  type Mod = string;
+  const board = (kind: "pipeline" | "workspace", modules: Mod[], links: [number, number][]) => ({
     version: 1,
     name: "B",
     kind,
-    nodes: modules.map((module, i) => ({ id: `n${i}`, module })),
+    nodes: modules.map((module, i) => ({ id: `n${i}`, module, position: { x: i * 100, y: 0 } })),
+    links: links.map(([a, b]) => ({ from: `n${a}`, to: `n${b}` })),
   });
 
-  it("joins a step to the one before it only when it reads what that one produces", () => {
-    const p = board("pipeline", ["vue-legal-query-builder", "vue-legal-docs-visualizer", "vue-legal-docs-import", "legal-annotation-kit"]);
-    expect(joins(p, reg)).toEqual([false, true, false, true]);
+  it("is ready when the links form one line, whatever order the blocks were placed in", () => {
+    const p = board("pipeline", ["legal-annotation-kit", "vue-legal-docs-import", "vue-iaa-metrics"], [[1, 0], [0, 2]]);
+    expect(chainProblems(p, reg)).toEqual([]);
+    expect(chainOrder(p, reg)!.map((n) => n.module)).toEqual(["vue-legal-docs-import", "legal-annotation-kit", "vue-iaa-metrics"]);
   });
 
-  it("says why each join fails, in the board's own order", () => {
-    expect(chainProblems(board("pipeline", ["legal-annotation-kit", "vue-legal-docs-import"]), reg)).toEqual([
-      "Annotate needs documents to work on, so it cannot go first. Put a step that provides them before it.",
-      "Import documents starts a chain of its own, so it cannot follow Annotate. Move it to the start.",
+  it("exports the line in order, without the board's links or positions", () => {
+    const out = forExport(board("pipeline", ["legal-annotation-kit", "vue-legal-docs-import"], [[1, 0]]), reg);
+    expect(out.nodes).toEqual([{ id: "n1", module: "vue-legal-docs-import" }, { id: "n0", module: "legal-annotation-kit" }]);
+    expect("links" in out).toBe(false);
+    expect(() => parsePipeline(out, reg)).not.toThrow();
+  });
+
+  it("says why a link does not fit, and which adapter would make it", () => {
+    expect(chainProblems(board("pipeline", ["vue-legal-query-builder", "legal-annotation-kit"], [[0, 1]]), reg)).toEqual([
+      "Search documents cannot feed Annotate: it needs documents. Put Get full text in between.",
     ]);
-    expect(chainProblems(board("pipeline", ["vue-legal-query-builder", "legal-annotation-kit"]), reg)).toEqual([
-      "Annotate cannot read what Search documents produces: it needs documents.",
+    expect(chainProblems(board("pipeline", ["legal-annotation-kit", "vue-legal-docs-import"], [[0, 1]]), reg)).toContain(
+      "Import documents starts a chain of its own, so nothing can feed it. Remove the connection from Annotate.",
+    );
+  });
+
+  it("asks a pipeline for one line: no branches, nothing left unconnected", () => {
+    const branched = board("pipeline", ["vue-legal-query-builder", "vue-legal-docs-visualizer", "legal-blocks-full-text"], [[0, 1], [0, 2]]);
+    expect(chainProblems(branched, reg)).toEqual(["Search documents feeds more than one block, but a pipeline runs as one line."]);
+    const apart = board("pipeline", ["vue-legal-docs-import", "vue-legal-query-builder"], []);
+    expect(chainProblems(apart, reg)).toEqual([
+      "Import documents is not connected to the other blocks.",
+      "Search documents is not connected to the other blocks.",
     ]);
-    expect(chainProblems(board("pipeline", ["vue-legal-docs-import", "legal-annotation-kit"]), reg)).toEqual([]);
+  });
+
+  it("lets a database platform keep tools apart, so long as each has what it needs", () => {
+    expect(chainProblems(board("workspace", ["vue-legal-docs-import", "vue-legal-query-builder"], []), reg)).toEqual([]);
   });
 
   it("names a block that belongs in the other kind of platform", () => {
-    expect(chainProblems(board("pipeline", ["vue-legal-docs-import", "vue-legal-ml-builder"]), reg)).toEqual([
+    expect(chainProblems(board("pipeline", ["vue-legal-docs-import", "vue-legal-ml-builder"], [[0, 1]]), reg)).toContain(
       "Train models needs a database. Add the database, or remove it.",
-    ]);
+    );
   });
 
-  it("is what keeps an export back, with the rest", () => {
-    expect(notReady(board("pipeline", ["legal-annotation-kit"]), reg)).toHaveLength(1);
-    expect(notReady(board("workspace", ["vue-legal-docs-import", "legal-annotation-kit"]), reg)).toEqual([]);
+  it("knows which adapters fit between two blocks", () => {
+    const m = (id: string) => reg.modules[id];
+    expect(adaptersBetween(reg, m("vue-legal-query-builder"), m("legal-annotation-kit")).map((a) => a.id)).toEqual(["legal-blocks-full-text"]);
+    expect(adaptersBetween(reg, m("legal-annotation-kit"), m("vue-legal-ml-builder")).map((a) => a.id)).toEqual(["legal-blocks-get-annotations"]);
+    expect(adaptersBetween(reg, m("vue-legal-docs-import"), m("vue-legal-ml-builder")).map((a) => a.id)).toEqual(["legal-blocks-get-annotations"]);
   });
 });

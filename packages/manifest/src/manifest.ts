@@ -21,6 +21,8 @@ export interface Port {
   name: string;
   type: string;
   required?: boolean;
+  /** Other types this input also reads, such as annotated tasks as well as documents. */
+  alsoAccepts?: string[];
 }
 
 /**
@@ -222,6 +224,14 @@ export interface Manifest {
    * export a platform that has it and no sign-in.
    */
   needsSignIn?: boolean;
+
+  /**
+   * "adapter" for a block that only converts one kind of data into another,
+   * such as fetching the full text of the cases a search found. The composer
+   * draws it as a smaller connector piece and suggests it between two blocks
+   * that cannot connect directly.
+   */
+  role?: "adapter";
 
   /**
    * Who this module is for. Absent means everybody.

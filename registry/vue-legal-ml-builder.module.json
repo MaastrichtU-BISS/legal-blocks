@@ -1,7 +1,7 @@
 {
   "id": "vue-legal-ml-builder",
   "name": "Train models",
-  "description": "Students train a model on documents in this platform, such as a CSV imported one row per example with a text and a label column, then try it on new text. Each person sees only their own models. Training runs in the platform's own ML service, which the export starts alongside it.",
+  "description": "Students train a model on training data that Get annotations prepares, from an annotation task or from imported documents such as a CSV, then try it on new text. Each person sees only their own models. Training runs in the platform's own ML service, which the export starts alongside it.",
   "icon": "chart",
   "version": "0.15.0",
   "kind": "ui",
@@ -20,8 +20,8 @@
   ],
   "inputs": [
     {
-      "name": "corpus",
-      "type": "corpus@1",
+      "name": "training",
+      "type": "training-set@1",
       "required": true
     }
   ],
