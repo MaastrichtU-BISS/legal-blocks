@@ -316,7 +316,7 @@ component, fed differently" is expressed.
 | `MetricsSource`       | vue-iaa-metrics           | SQL-filtered queries         | in-memory over the session task |
 | `DocumentImport`      | vue-legal-docs-import     | saves a dataset              | holds documents for the session |
 | `DocumentSearch`      | vue-legal-query-builder   | results held per node        | results held per node           |
-| `DocumentPassthrough` | vue-legal-docs-visualizer | renders and passes through   | same                            |
+| `DocumentPassthrough` | vue-legal-docs-visualizer | renders; ends a branch        | same                            |
 
 Modules never learn the difference between the two columns.
 

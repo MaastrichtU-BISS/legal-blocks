@@ -214,8 +214,9 @@ function parseGuidedStructure(value: unknown): unknown {
 // --- drawing them ------------------------------------------------------------
 
 /**
- * vue-legal-docs-visualizer. A pure view: it renders what it is given and
- * passes the reference on unchanged, so it works identically either way.
+ * vue-legal-docs-visualizer. A pure view: it renders what it is given, so it
+ * works identically either way. Its manifest declares no output, so a design
+ * ends there; output() is kept only because every binding has one.
  */
 export const DocumentPassthrough: KindBindings = {
   workspace: {

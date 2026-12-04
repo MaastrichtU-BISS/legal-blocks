@@ -103,18 +103,22 @@ describe("the blueprint graph", () => {
     expect(toggleLink(graph, p, { from: ANNOTATE, to: METRICS }).blocks).toEqual([IMPORT, ANNOTATE, GET, TRAIN]);
   });
 
-  it("lets Agreement metrics end a branch: it hands nothing on", () => {
+  it("lets Agreement metrics and Explore documents end a branch: they hand nothing on", () => {
     const graph = blueprintGraph(reg);
     expect(graph.edges.some((e) => e.from === METRICS)).toBe(false);
+    expect(graph.edges.some((e) => e.from === "vue-legal-docs-visualizer")).toBe(false);
   });
 
   it("needs a database when a picked module only works with one, or the picks branch", () => {
     const m = (id: string) => reg.modules[id]!;
     const branched = ["vue-legal-docs-import", "legal-annotation-kit", "vue-legal-docs-visualizer"].map(m);
+    // Search feeding both Explore and Get full text is a branch.
     const both = pickAll(["vue-legal-query-builder", "vue-legal-docs-visualizer", "legal-blocks-full-text"]);
     expect(kindFor(both.blocks.map(m), both.links)).toBe("workspace");
-    const line = toggleLink(blueprintGraph(reg), both, { from: "vue-legal-query-builder", to: "legal-blocks-full-text" });
+    const line = pickAll(["vue-legal-query-builder", "legal-blocks-full-text", "legal-annotation-kit"]);
     expect(kindFor(line.blocks.map(m), line.links)).toBe("pipeline");
+    const view = pickAll(["vue-legal-query-builder", "vue-legal-docs-visualizer"]);
+    expect(kindFor(view.blocks.map(m), view.links)).toBe("pipeline");
     expect(kindFor(branched, [{ from: "vue-legal-docs-import", to: "legal-annotation-kit" }])).toBe("workspace");
     expect(kindFor([m("vue-legal-docs-import"), m("legal-annotation-kit")], [{ from: "vue-legal-docs-import", to: "legal-annotation-kit" }])).toBe("pipeline");
     expect(kindFor([m("vue-legal-docs-import"), m("legal-blocks-get-annotations"), m("vue-legal-ml-builder")])).toBe("workspace");
