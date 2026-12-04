@@ -21,6 +21,7 @@ describe("the blueprint graph", () => {
     expect(has("vue-legal-docs-import", "legal-blocks-get-annotations")).toBe(true);
     expect(has("legal-blocks-get-annotations", "vue-legal-ml-builder")).toBe(true);
     expect(has("vue-legal-docs-import", "vue-legal-ml-builder")).toBe(false);
+    expect(has("legal-blocks-get-annotations", "vue-fair-publisher")).toBe(true);
     expect(has("vue-legal-query-builder", "legal-annotation-kit")).toBe(false);
     expect(edges.some((e) => e.from === e.to)).toBe(false);
   });

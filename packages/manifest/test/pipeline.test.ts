@@ -206,10 +206,12 @@ describe("what a stored platform needs", () => {
   it("asks Publish to Zenodo for something trained, and for sign-in", () => {
     const signedIn = (nodes: string[]) => ({ ...workspace(nodes), login: true });
     expect(notReady(workspace(["vue-legal-docs-import", "vue-fair-publisher"]), reg)).toEqual([
-      expect.stringMatching(/^Publish to Zenodo needs trained datasets and models, but nothing is connected to it\. Connect Train models to it\.$/),
+      expect.stringMatching(/^Publish to Zenodo needs datasets or models to publish, but nothing is connected to it\. Connect Get annotations or Train models to it\.$/),
       "Publish to Zenodo acts as each person, so this platform needs Sign-in. Add Sign-in.",
     ]);
     expect(notReady(signedIn(["vue-legal-docs-import", "legal-blocks-get-annotations", "vue-legal-ml-builder", "vue-fair-publisher"]), reg)).toEqual([]);
+    // A dataset alone can be published: Get annotations feeds it without Train models.
+    expect(notReady(signedIn(["vue-legal-docs-import", "legal-blocks-get-annotations", "vue-fair-publisher"]), reg)).toEqual([]);
   });
 });
 

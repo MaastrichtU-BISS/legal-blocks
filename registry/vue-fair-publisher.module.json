@@ -1,7 +1,7 @@
 {
   "id": "vue-fair-publisher",
   "name": "Publish to Zenodo",
-  "description": "People publish the datasets and models they trained to Zenodo under their own account, with a DOI, FAIR metadata (DataCite, RO-Crate), a dataset or model card and where the labels came from. A model is checked first: its exported files must predict what it predicts here. Publishes to the Zenodo sandbox unless set to Zenodo itself.",
+  "description": "People publish datasets and the models trained on them to Zenodo under their own account, with a DOI, FAIR metadata (DataCite, RO-Crate), a dataset or model card and where the labels came from. It takes a dataset from Get annotations, or models (and their datasets) from Train models. A model is checked first: its exported files must predict what it predicts here. Publishes to the Zenodo sandbox unless set to Zenodo itself.",
   "icon": "publish",
   "version": "0.1.0",
   "kind": "ui",
@@ -23,7 +23,10 @@
     {
       "name": "artefacts",
       "type": "ml-artefacts@1",
-      "required": true
+      "required": true,
+      "alsoAccepts": [
+        "training-set@1"
+      ]
     }
   ],
   "outputs": [],
