@@ -29,12 +29,22 @@ import { csvReader, expandTables } from "../app/sources/table-import";
 
 describe("importing a table", () => {
   const file = (content: string) => new File([content], "clauses.csv", { type: "text/csv" });
+  const doc = async (content: string) => {
+    const read = await csvReader.read(file(content));
+    return { name: "clauses", source: "clauses.csv", full_text: read.text, metadata: read.metadata };
+  };
 
-  it("makes one document per row, keeping the other columns", async () => {
-    const read = await csvReader.read(file("text,label\nThe tenant shall pay,obligation\nThe buyer may inspect,permission\n"));
-    const docs = await expandTables([
-      { name: "clauses", source: "clauses.csv", full_text: read.text, metadata: read.metadata },
-      { name: "memo", source: "memo.txt", full_text: "plain" },
+  it("makes one document per row from the chosen column, keeping the others", async () => {
+    const asked: unknown[] = [];
+    const docs = await expandTables(
+      [await doc("text,label\nThe tenant shall pay,obligation\nThe buyer may inspect,permission\n"), { name: "memo", source: "memo.txt", full_text: "plain" }],
+      async (q) => {
+        asked.push(q);
+        return q.preset;
+      },
+    );
+    expect(asked).toEqual([
+      { file: "clauses", columns: ["text", "label"], preset: "text", sample: { text: "The tenant shall pay", label: "obligation" } },
     ]);
     expect(docs).toEqual([
       { name: "clauses row 1", source: "clauses.csv", full_text: "The tenant shall pay", metadata: { fields: { label: "obligation" } } },
@@ -43,7 +53,17 @@ describe("importing a table", () => {
     ]);
   });
 
-  it("refuses a table with no text column, and says what it has", async () => {
-    await expect(csvReader.read(file("body,label\nx,y\n"))).rejects.toThrow(/no column named "text".*body, label/);
+  it("takes the text from whatever column the person chooses", async () => {
+    const docs = await expandTables([await doc("id,body,kind\n1,The tenant shall pay,obligation\n2,,permission\n")], async (q) => {
+      expect(q.preset).toBe("body");
+      return "body";
+    });
+    expect(docs).toEqual([
+      { name: "clauses row 1", source: "clauses.csv", full_text: "The tenant shall pay", metadata: { fields: { id: "1", kind: "obligation" } } },
+    ]);
+  });
+
+  it("stops when the person cancels", async () => {
+    await expect(expandTables([await doc("a,b\nx,y\n")], () => Promise.reject(new Error("cancelled")))).rejects.toThrow("cancelled");
   });
 });

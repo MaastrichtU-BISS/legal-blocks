@@ -13,6 +13,7 @@ import type { Pipeline, Registry } from "@legal-blocks/manifest";
 import { getAuthState, type AuthState } from "./auth";
 import SignIn from "./components/SignIn.vue";
 import AccountMenu from "./components/AccountMenu.vue";
+import ColumnPrompt from "@base/components/ColumnPrompt.vue";
 
 const auth = ref<AuthState | null>(null);
 const registry = ref<Registry | null>(null);
@@ -64,4 +65,6 @@ void start();
     </template>
   </Runtime>
   <p v-else class="pad muted">Starting…</p>
+  <!-- Asked by a CSV import: which column is the text. -->
+  <ColumnPrompt />
 </template>
