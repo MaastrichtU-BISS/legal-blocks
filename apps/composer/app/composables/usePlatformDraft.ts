@@ -113,12 +113,14 @@ export function usePlatformDraft(registry: Ref<Registry>) {
 
   /**
    * Draws a connection from one block's output to another's input. An input
-   * reads from one place, so a new link into it replaces the old one. Links
-   * that do not fit are drawn too; the board says what would fix them.
+   * may take several: in a database platform Annotate can have documents from
+   * both an import and Get full text. A pipeline runs as one line, so export
+   * asks it for one. Links that do not fit are drawn too; the board says what
+   * would fix them.
    */
   function connect(from: string, to: string) {
-    if (from === to) return;
-    pipeline.value.links = [...links.value.filter((l) => l.to !== to), { from, to }];
+    if (from === to || links.value.some((l) => l.from === from && l.to === to)) return;
+    pipeline.value.links = [...links.value, { from, to }];
     problem.value = "";
   }
 

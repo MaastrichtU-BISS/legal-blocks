@@ -66,7 +66,9 @@ export function chainProblems(p: Pipeline, reg: Registry): string[] {
   if (kind === "pipeline" && p.nodes.length > 1) {
     for (const node of p.nodes) {
       const out = links.filter((l) => l.from === node.id).length;
+      const into = links.filter((l) => l.to === node.id).length;
       if (out > 1) problems.push(`${name(node.id)} feeds more than one block, but a pipeline runs as one line.`);
+      if (into > 1) problems.push(`${name(node.id)} reads from more than one block, but a pipeline runs as one line.`);
       if (out === 0 && !links.some((l) => l.to === node.id)) {
         problems.push(`${name(node.id)} is not connected to the other blocks.`);
       }

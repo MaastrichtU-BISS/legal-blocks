@@ -288,6 +288,15 @@ describe("a board arranged freely, checked at export", () => {
     ]);
   });
 
+  it("lets a database platform feed one tool from several, and asks a pipeline for one", () => {
+    const modules = ["vue-legal-docs-import", "vue-legal-query-builder", "legal-blocks-full-text", "legal-annotation-kit"];
+    const links: [number, number][] = [[0, 3], [1, 2], [2, 3]];
+    expect(chainProblems(board("workspace", modules, links), reg)).toEqual([]);
+    expect(chainProblems(board("pipeline", modules, links), reg)).toContain(
+      "Annotate reads from more than one block, but a pipeline runs as one line.",
+    );
+  });
+
   it("lets a database platform keep tools apart, so long as each has what it needs", () => {
     expect(chainProblems(board("workspace", ["vue-legal-docs-import", "vue-legal-query-builder"], []), reg)).toEqual([]);
   });
