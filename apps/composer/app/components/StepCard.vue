@@ -30,7 +30,12 @@ const props = withDefaults(
 const emit = defineEmits<{ select: []; remove: [] }>();
 
 const look = useBlockLook();
-const colour = computed(() => look.colourOf(props.step.node.id === "sign-in" ? "sign-in" : props.step.manifest?.id ?? ""));
+/** Greyed when it cannot be picked: an inline colour would beat a class. */
+const colour = computed(() =>
+  props.disabled
+    ? "var(--disabled-ink)"
+    : look.colourOf(props.step.node.id === "sign-in" ? "sign-in" : props.step.manifest?.id ?? ""),
+);
 const takes = computed(() => look.studsOf(inputType(props.step.manifest)));
 const makes = computed(() => look.studsOf(outputType(props.step.manifest)));
 </script>
@@ -83,8 +88,8 @@ const makes = computed(() => look.studsOf(outputType(props.step.manifest)));
   transition: translate 120ms ease-out, border-color 120ms ease-out;
 }
 
-/* DESIGN.md: nodes lift 1px on hover; the chosen one keeps its own colour
-   and takes a coral ring outside it, never a coral fill under text. */
+/* DESIGN.md: nodes lift 1px on hover; the chosen one stays in its own colour:
+   a heavier border, a faint wash of that colour and a soft shadow. */
 /* Reset the shell's button look: the card draws the frame. */
 .lb-ui .card .pick {
   flex: 1;
@@ -118,9 +123,10 @@ const makes = computed(() => look.studsOf(outputType(props.step.manifest)));
 }
 
 .card.selected {
-  outline: 2px solid var(--accent-live);
-  outline-offset: 3px;
-  background: var(--ground);
+  background: color-mix(in srgb, var(--block) 12%, var(--ground));
+  box-shadow:
+    inset 0 0 0 1px var(--block),
+    0 4px 12px var(--shadow-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -167,7 +173,6 @@ const makes = computed(() => look.studsOf(outputType(props.step.manifest)));
 }
 
 .card.disabled {
-  --block: var(--disabled-ink);
   background: var(--disabled-fill);
   color: var(--disabled-ink);
   box-shadow: none;
