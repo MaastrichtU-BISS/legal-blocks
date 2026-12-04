@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // The arrows on a canvas: curves from an output dot to an input dot. How each
-// is drawn is the caller's: on the board one that fits is coral with an
-// arrowhead (DESIGN.md's connector) and one that does not is dashed; in the
-// blueprint the path being picked is coral, what it could go on to is teal,
-// and the rest is grey. While a new connection is being drawn, a line follows
+// is drawn is the caller's: on the board one that fits is ink (near black)
+// with an arrowhead (DESIGN.md's connector), so it stands apart from the
+// blocks' many colours, and one that does not is dashed grey; in the
+// blueprint the arrows kept are ink, what the picks could go on to is teal,
+// and the rest is faint. While a new connection is being drawn, a line follows
 // the pointer.
 
 import type { Link } from "@legal-blocks/manifest";
@@ -116,7 +117,7 @@ function head(classes: string): string | undefined {
 
 .link.fit,
 .link.on-path {
-  stroke: var(--accent-live);
+  stroke: var(--ink);
   stroke-width: 2;
 }
 
@@ -144,7 +145,7 @@ function head(classes: string): string | undefined {
 }
 
 .link.drawing {
-  stroke: var(--accent-live);
+  stroke: var(--ink);
   stroke-dasharray: 4 4;
 }
 
@@ -154,7 +155,7 @@ function head(classes: string): string | undefined {
 
 .head.fit,
 .head.on-path {
-  fill: var(--accent-live);
+  fill: var(--ink);
 }
 
 .head.offered {

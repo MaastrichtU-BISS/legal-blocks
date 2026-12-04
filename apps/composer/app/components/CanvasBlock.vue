@@ -155,12 +155,6 @@ const inputTitle = () =>
   min-height: 0;
 }
 
-/* Blueprint: what can be picked next has a dashed teal ring outside its own
-   colour; what cannot is greyed. */
-.block.next :deep(.card) {
-  outline: 2px dashed var(--accent-interactive);
-  outline-offset: 3px;
-}
 
 .port {
   position: absolute;
@@ -197,8 +191,8 @@ button.port::after {
 
 button.port:hover,
 .port.out.active {
-  border-color: var(--accent-live);
-  background: var(--accent-live);
+  border-color: var(--ink);
+  background: var(--ink);
 }
 
 /* While connecting: what this input would make of it. Instant, like focus. */
