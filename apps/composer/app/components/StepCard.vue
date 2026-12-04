@@ -4,6 +4,10 @@
 // takes, solid on the right for what it makes (blockLook.ts). An adapter (a
 // block that only converts one kind of data into another) is a shorter,
 // lighter piece with a dashed edge, labelled as one.
+//
+// The block list draws the same card wide, as a row with its description
+// under the name (the default slot). There the whole row is what is dragged
+// and chosen, so the card is a picture, not a button of its own.
 
 import { computed } from "vue";
 import BlockStuds from "./BlockStuds.vue";
@@ -23,8 +27,10 @@ const props = withDefaults(
     variant?: "adapter";
     /** Greyed and not clickable: the blueprint's blocks that cannot be picked now. */
     disabled?: boolean;
+    /** The block list's form: as wide as its column, a row, not a button. */
+    wide?: boolean;
   }>(),
-  { removable: true, disabled: false },
+  { removable: true, disabled: false, wide: false },
 );
 
 const emit = defineEmits<{ select: []; remove: [] }>();
@@ -43,22 +49,24 @@ const makes = computed(() => look.studsOf(outputType(props.step.manifest)));
 <template>
   <!-- The whole card is one button, so a keyboard user can reach and choose
        a step; the × stays a separate button beside it, never inside it. -->
-  <div class="card" :class="[variant, { selected, disabled }]" :style="{ '--block': colour }">
+  <div class="card" :class="[variant, { selected, disabled, wide }]" :style="{ '--block': colour }">
     <BlockStuds side="left" kind="in" :at="takes" />
     <BlockStuds side="right" kind="out" :at="makes" />
-    <button
-      type="button"
+    <component
+      :is="wide ? 'div' : 'button'"
+      :type="wide ? undefined : 'button'"
       class="pick"
-      :aria-pressed="selected"
-      :disabled="disabled"
-      @click="emit('select')"
+      :aria-pressed="wide ? undefined : selected"
+      :disabled="wide ? undefined : disabled"
+      @click="!wide && emit('select')"
     >
-      <span class="ico"><ModuleIcon :name="step.manifest?.icon" :size="variant === 'adapter' ? 18 : 26" /></span>
+      <span class="ico"><ModuleIcon :name="step.manifest?.icon" :size="variant === 'adapter' || wide ? 18 : 26" /></span>
       <span class="names">
         <strong>{{ step.node.label }}</strong>
         <span class="muted small">{{ variant === "adapter" ? "adapter" : step.manifest?.id }}</span>
+        <slot />
       </span>
-    </button>
+    </component>
     <button
       v-if="removable"
       type="button"
@@ -166,6 +174,29 @@ const makes = computed(() => look.studsOf(outputType(props.step.manifest)));
 
 .card.adapter .small {
   font-size: 0.75rem;
+}
+
+/* The block list's row: as wide as the column, icon beside the text. */
+.card.wide {
+  cursor: inherit;
+  width: 100%;
+  min-height: 0;
+}
+
+.lb-ui .card.wide .pick {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  cursor: inherit;
+}
+
+.card.wide .names {
+  flex: 1;
+  min-width: 0;
+  align-items: stretch;
 }
 
 .card.selected.adapter {
