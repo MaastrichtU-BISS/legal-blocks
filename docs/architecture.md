@@ -497,13 +497,15 @@ The routes under `server/api/services/ml/` each name one service path. Anything
 below 500 from the service passes through as it is (a 400 names its `field`);
 an unreachable service is the platform's own 503, a failing one its 502.
 
-**Training data comes from Documents.** Train models reads the person's
-Documents datasets, as Annotate does, and has no upload of its own. Import
-documents reads a CSV as one document per row: its text from the `text` column,
-the other columns kept as the document's metadata. `datasets/from-documents`
-turns a dataset back into that table and uploads it to the service as the
-person asking. The manifest declares a `corpus@1` input, so the composer will
-not export Train models without something that brings documents in.
+**Training data comes from Get annotations.** Train models has no upload of
+its own: it reads `training-set@1`, which the platform's own adapter **Get
+annotations** makes, from an annotation task (`annotated-task@1`) or from
+Documents (`corpus@1`, through the port's `alsoAccepts`). Import documents reads
+a CSV as one document per row, the other columns kept as the document's
+metadata. `datasets/from-documents` turns a dataset back into a table, with the
+columns the task needs filled from the ones the person chose (`columns`, such
+as `{ text: "text", label: "kind" }`), and uploads it as the person asking. The
+tables are listed in the workspace's Training data tab.
 
 **Annotation tasks are training data too.** `datasets/from-task` turns a task
 someone made into a training set: a task annotated by document becomes text
@@ -523,6 +525,23 @@ but has no route that creates one. The builder does not need one to upload,
 train or predict, so the platform creates none: a student's datasets and
 models are theirs by token, not by project. Annotation inside the builder
 would need one, and stays hidden — the platform has its own.
+
+## Designs are drawn, exports are ordered
+
+In the composer a design is blocks where they were dropped (`node.position`)
+and the links the person drew (`pipeline.links`). Every check reads the links:
+a link fits when the source's output is something the target's required input
+accepts (`feeds`, `accepts` in `links.ts`); a link that does not fit names the
+adapter that would make it (`adaptersBetween`, over modules with `role:
+"adapter"`); a block with a required input and nothing linked into it names
+what would feed it; and a pipeline's links must make one line. `notReady`
+lists all of it, the composer shows it after the first try to export, and the
+export endpoint refuses with the same words.
+
+`forExport` turns a ready design into what the platform reads: a pipeline's
+nodes in the order their links run, and no links or positions. The platform
+has not changed: it still runs a pipeline front to back. A design without
+`links` (an old one, or one written by hand) is read the old way, by order.
 
 ## Publishing to Zenodo
 
