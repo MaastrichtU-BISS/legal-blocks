@@ -110,8 +110,11 @@ const makes = computed(() => look.studsOf(outputType(props.step.manifest)));
 
 /* `translate`, not `transform`, so a parent that positions the card with
    transform keeps it under the cursor while it lifts. */
-.card:hover {
+/* The shared stylesheet turns a hovered .card teal; a brick keeps its colour. */
+.card:hover,
+.lb-ui .card:hover {
   translate: 0 -1px;
+  border-color: var(--block);
 }
 
 .card.selected {
