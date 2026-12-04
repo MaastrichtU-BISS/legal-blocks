@@ -534,7 +534,9 @@ a link fits when the source's output is something the target's required input
 accepts (`feeds`, `accepts` in `links.ts`); a link that does not fit names the
 adapter that would make it (`adaptersBetween`, over modules with `role:
 "adapter"`); a block with a required input and nothing linked into it names
-what would feed it; and a pipeline's links must make one line. `notReady`
+what would feed it; and a pipeline's links must make one line. In a database
+platform an input may take several links (Annotate fed by an import and by Get
+full text); a pipeline runs as one line, so there it may not. `notReady`
 lists all of it, the composer shows it after the first try to export, and the
 export endpoint refuses with the same words.
 
