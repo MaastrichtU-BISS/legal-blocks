@@ -3,9 +3,10 @@
 // A node is a module, plus Sign-in. An edge runs from A to B when something A
 // produces is what B needs to work on. Columns are topological ranks: a
 // module sits one column right of the furthest module that can feed it, so
-// every arrow points rightwards. Building is a path through it: start at a
-// module that needs nothing, then pick, each time, one the last pick feeds.
-// Sign-in has no edges and can be picked at any time.
+// every arrow points rightwards. Building is picking blocks in it: modules
+// that need nothing, and anything a picked module feeds, so picks can branch
+// into a tree (or a few) where the platform keeps a database. Sign-in has no
+// edges and can be picked at any time.
 
 import type { Kind, Manifest, Registry } from "@legal-blocks/manifest";
 import { accepts, feeds, inputOf, supportsKind } from "@legal-blocks/manifest";
@@ -77,18 +78,83 @@ export function blueprintGraph(reg: Registry): Blueprint {
   return { nodes, edges };
 }
 
-/** What may be picked next on the path: a starting module, then whatever the last pick feeds. */
-export function nextChoices(graph: Blueprint, path: string[]): Set<string> {
-  const last = path.at(-1);
-  if (!last) {
-    return new Set(graph.nodes.filter((n) => n.manifest && !needs(n.manifest)).map((n) => n.id));
-  }
-  return new Set(graph.edges.filter((e) => e.from === last && !path.includes(e.to)).map((e) => e.to));
+/**
+ * What may be picked next: any starting module (one that needs nothing), and
+ * anything a picked module feeds. Picks can branch, so one import can feed
+ * both Annotate and Get annotations, and two starts can feed one block.
+ */
+export function nextChoices(graph: Blueprint, picked: string[]): Set<string> {
+  const starts = graph.nodes.filter((n) => n.manifest && !needs(n.manifest)).map((n) => n.id);
+  const fed = graph.edges.filter((e) => picked.includes(e.from)).map((e) => e.to);
+  return new Set([...starts, ...fed].filter((id) => !picked.includes(id)));
 }
 
-/** A database when any picked module works only with one. */
-export function kindFor(picked: Manifest[]): Kind {
-  return picked.some((m) => !supportsKind(m, "pipeline")) ? "workspace" : "pipeline";
+/**
+ * The connections between picked modules that the design keeps: every arrow
+ * between two picks, except one a longer picked route already covers. Import
+ * → Annotate → Get annotations keeps those two, not Import → Get annotations
+ * as well; Import → Annotate and Get full text → Annotate both stay.
+ */
+export function pickedLinks(graph: Blueprint, picked: string[]): BlueprintEdge[] {
+  const inside = graph.edges.filter((e) => picked.includes(e.from) && picked.includes(e.to));
+  const reaches = (from: string, to: string, skip: BlueprintEdge): boolean => {
+    const seen = new Set<string>();
+    const walk = (at: string): boolean => {
+      if (at === to) return true;
+      if (seen.has(at)) return false;
+      seen.add(at);
+      return inside.some((e) => e !== skip && e.from === at && walk(e.to));
+    };
+    return walk(from);
+  };
+  return inside.filter((e) => !reaches(e.from, e.to, e));
+}
+
+/**
+ * Takes a pick back, and any pick that then has nothing picked to feed it:
+ * a block that needs input keeps its place only while something picked
+ * still feeds it.
+ */
+export function unpick(graph: Blueprint, picked: string[], id: string): string[] {
+  let left = picked.filter((p) => p !== id);
+  for (;;) {
+    const orphan = left.find((p) => {
+      const m = graph.nodes.find((n) => n.id === p)?.manifest;
+      return m && needs(m) && !graph.edges.some((e) => e.to === p && left.includes(e.from));
+    });
+    if (!orphan) return left;
+    left = left.filter((p) => p !== orphan);
+  }
+}
+
+/**
+ * A database when any picked module works only with one, or when the picks
+ * are not one line (a branch, or two starts): a pipeline runs as one line.
+ */
+export function kindFor(picked: Manifest[], links: { from: string; to: string }[] = []): Kind {
+  if (picked.some((m) => !supportsKind(m, "pipeline"))) return "workspace";
+  const ids = picked.map((m) => m.id);
+  const into = (id: string) => links.filter((l) => l.to === id).length;
+  const out = (id: string) => links.filter((l) => l.from === id).length;
+  const line = ids.filter((id) => into(id) === 0).length <= 1 && ids.every((id) => into(id) <= 1 && out(id) <= 1);
+  return line ? "pipeline" : "workspace";
+}
+
+/**
+ * The picked modules and their links as a graph of their own, with columns
+ * worked out again, so the board can lay them out like the blueprint.
+ */
+export function pickedGraph(graph: Blueprint, picked: string[]): Blueprint {
+  const edges = pickedLinks(graph, picked);
+  const nodes = graph.nodes.filter((n) => picked.includes(n.id)).map((n) => ({ ...n, rank: 0, row: 0 }));
+  for (let pass = 0; pass < nodes.length; pass++) {
+    for (const e of edges) {
+      const from = nodes.find((n) => n.id === e.from)!;
+      const to = nodes.find((n) => n.id === e.to)!;
+      if (from.rank + 1 > to.rank) to.rank = from.rank + 1;
+    }
+  }
+  return { nodes, edges };
 }
 
 export interface Spot {

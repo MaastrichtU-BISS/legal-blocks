@@ -3,28 +3,43 @@
 // same blocks and arrows as the board (CanvasView), laid out in columns so
 // every arrow can be followed (layoutBlueprint).
 //
-// Nothing here can be moved, connected or removed. The person clicks a path
-// through it: a block that needs nothing first, then each time one the last
-// pick feeds (see blueprint.ts). Clicking the last pick again takes it back.
-// Sign-in can be switched on at any time. OK puts the path on the board as the
-// current design, with a database when a picked block only works with one.
+// Nothing here can be moved, connected or removed. The person picks blocks: a
+// block that needs nothing, then anything a pick feeds, so picks can branch
+// (see blueprint.ts). Clicking a pick takes it back, with whatever only it
+// fed. Sign-in can be switched on at any time. OK puts the picks on the board
+// as the current design, laid out the same way, with a database when a pick
+// only works with one or the picks are not one line.
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import type { Kind, Link, Manifest, Registry } from "@legal-blocks/manifest";
 import CanvasView, { type CanvasItem } from "./CanvasView.vue";
 import type { Mark } from "./CanvasBlock.vue";
 import { CARD_W, heightOf } from "../composables/canvasGeometry";
-import { blueprintGraph, kindFor, layoutBlueprint, nextChoices, SIGN_IN } from "../composables/blueprint";
+import {
+  blueprintGraph,
+  kindFor,
+  layoutBlueprint,
+  nextChoices,
+  pickedGraph,
+  pickedLinks,
+  SIGN_IN,
+  unpick,
+  type Spot,
+} from "../composables/blueprint";
 
 const props = defineProps<{ registry: Registry }>();
-const emit = defineEmits<{ close: []; choose: [modules: Manifest[], login: boolean, kind: Kind] }>();
+const emit = defineEmits<{
+  close: [];
+  choose: [modules: Manifest[], login: boolean, kind: Kind, links: Link[], at: Map<string, Spot>];
+}>();
 
 const graph = computed(() => blueprintGraph(props.registry));
 const path = ref<string[]>([]);
 const login = ref(false);
 const choices = computed(() => nextChoices(graph.value, path.value));
 const picked = computed(() => path.value.map((id) => props.registry.modules[id]!));
-const kind = computed(() => kindFor(picked.value));
+const kept = computed(() => pickedLinks(graph.value, path.value));
+const kind = computed(() => kindFor(picked.value, kept.value));
 
 const layout = computed(() => layoutBlueprint(graph.value, (n) => heightOf(n.manifest)));
 const spots = computed(() => layout.value.spots);
@@ -59,15 +74,14 @@ function badgeOf(id: string): string | undefined {
 }
 
 function linkClass(l: Link): string {
-  const i = path.value.indexOf(l.from);
-  if (i >= 0 && path.value[i + 1] === l.to) return "on-path";
-  if (l.from === path.value.at(-1) && choices.value.has(l.to)) return "offered";
+  if (kept.value.some((k) => k.from === l.from && k.to === l.to)) return "on-path";
+  if (path.value.includes(l.from) && choices.value.has(l.to)) return "offered";
   return path.value.length ? "faint" : "plain";
 }
 
 function pick(id: string) {
   if (id === SIGN_IN) login.value = !login.value;
-  else if (path.value.at(-1) === id) path.value = path.value.slice(0, -1);
+  else if (path.value.includes(id)) path.value = unpick(graph.value, path.value, id);
   else if (choices.value.has(id)) path.value = [...path.value, id];
 }
 
@@ -77,7 +91,9 @@ function startAgain() {
 }
 
 function ok() {
-  emit("choose", picked.value, login.value, kind.value);
+  const own = pickedGraph(graph.value, path.value);
+  const at = layoutBlueprint(own, (n) => heightOf(n.manifest)).spots;
+  emit("choose", picked.value, login.value, kind.value, kept.value.map((e) => ({ from: e.from, to: e.to })), at);
 }
 
 const dialog = ref<HTMLElement | null>(null);
@@ -98,8 +114,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
         <div>
           <h2 id="blueprint-title">Build from blueprint</h2>
           <p class="muted">
-            Every connection blocks can make. Click a starting block, then each next one it feeds; click the
-            last one again to take it back.
+            Every connection blocks can make. Click a starting block, then any block your picks feed: picks can
+            branch. Click a pick again to take it back.
           </p>
         </div>
         <button class="close" aria-label="Close" @click="emit('close')">×</button>
@@ -123,7 +139,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
       <footer>
         <p class="summary">
           <template v-if="picked.length || login">
-            <span v-if="login">Sign-in · </span>{{ picked.map((m) => m.name).join(" → ") || "no blocks yet" }}
+            <span v-if="login">Sign-in · </span>{{ picked.map((m) => m.name).join(", ") || "no blocks yet" }}
             <span class="muted"> · {{ kind === "workspace" ? "with database" : "without database" }}</span>
           </template>
           <span v-else class="muted">Nothing picked yet.</span>

@@ -166,17 +166,24 @@ export function usePlatformDraft(registry: Ref<Registry>) {
 
   /**
    * Replaces the board with a design built elsewhere (the blueprint): these
-   * modules along a row, each linked to the next, sign-in or not, kept or not.
+   * modules where it put them, connected as it connected them (links name
+   * modules), sign-in below them, kept or not.
    */
-  function adopt(modules: Manifest[], login: boolean, chosenKind: Kind) {
+  function adopt(modules: Manifest[], login: boolean, chosenKind: Kind, moduleLinks: Link[], at: Map<string, Point>) {
     pipeline.value = { ...blank(), name: pipeline.value.name, kind: chosenKind, login: login || undefined };
-    signInAt.value = { x: MARGIN, y: MARGIN };
-    let previous: string | undefined;
-    modules.forEach((m, i) => {
-      const id = insert(m, { x: MARGIN + (login ? SPACING : 0) + i * SPACING, y: ROW_Y });
-      if (previous && id) connect(previous, id);
-      previous = id;
-    });
+    const ids = new Map<string, string>();
+    for (const m of modules) {
+      const p = at.get(m.id) ?? nextFree();
+      const id = insert(m, { x: p.x + MARGIN, y: p.y + MARGIN });
+      if (id) ids.set(m.id, id);
+    }
+    for (const l of moduleLinks) {
+      const from = ids.get(l.from);
+      const to = ids.get(l.to);
+      if (from && to) connect(from, to);
+    }
+    const bottom = Math.max(0, ...pipeline.value.nodes.map((n) => (n.position?.y ?? 0) + FOOT_H));
+    signInAt.value = { x: MARGIN, y: modules.length ? bottom + MARGIN : MARGIN };
     selected.value = null;
   }
 

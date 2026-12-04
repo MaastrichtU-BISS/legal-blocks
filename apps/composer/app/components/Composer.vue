@@ -11,10 +11,10 @@ import ConfigForm from "./ConfigForm.vue";
 import ModulePalette from "./ModulePalette.vue";
 import Board from "./Board.vue";
 import BlueprintModal from "./BlueprintModal.vue";
-import { usePlatformDraft } from "../composables/usePlatformDraft";
+import { usePlatformDraft, type Point } from "../composables/usePlatformDraft";
 import ThemeToggle from "@base/components/ThemeToggle.vue";
 import { exportPipeline } from "@base/api";
-import type { Kind, Manifest, Registry } from "@legal-blocks/manifest";
+import type { Kind, Link, Manifest, Registry } from "@legal-blocks/manifest";
 import { appliesIn as fieldAppliesIn } from "@legal-blocks/manifest";
 import { fieldShown } from "@legal-blocks/manifest";
 
@@ -51,10 +51,10 @@ if (props.initialName) pipeline.value.name = props.initialName;
 const status = ref("");
 const blueprint = ref(false);
 
-/** The blueprint's path becomes the board, after asking if that replaces work. */
-function fromBlueprint(chosen: Manifest[], login: boolean, chosenKind: Kind) {
+/** The blueprint's picks become the board, after asking if that replaces work. */
+function fromBlueprint(chosen: Manifest[], login: boolean, chosenKind: Kind, links: Link[], at: Map<string, Point>) {
   if ((steps.value.length || pipeline.value.login) && !confirm("Replace what is on the board with this design?")) return;
-  adopt(chosen, login, chosenKind);
+  adopt(chosen, login, chosenKind, links, at);
   triedExport.value = false;
   blueprint.value = false;
 }

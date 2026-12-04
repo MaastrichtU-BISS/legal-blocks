@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import type { Registry } from "@legal-blocks/manifest";
 import { loadRegistry } from "../../../packages/manifest/src/registry-fs";
-import { blueprintGraph, kindFor, layoutBlueprint, nextChoices, SIGN_IN } from "../app/composables/blueprint";
+import { blueprintGraph, kindFor, layoutBlueprint, nextChoices, pickedLinks, SIGN_IN, unpick } from "../app/composables/blueprint";
 
 let reg: Registry;
 beforeAll(async () => {
@@ -34,22 +34,49 @@ describe("the blueprint graph", () => {
     expect(rank.get("vue-legal-docs-import")).toBe(0);
   });
 
-  it("offers a path: first a starting module, then only what the last one feeds", () => {
+  it("offers starting modules, then anything a pick feeds, so picks can branch", () => {
     const graph = blueprintGraph(reg);
     const first = nextChoices(graph, []);
     expect(first.has("vue-legal-docs-import")).toBe(true);
     expect(first.has("legal-annotation-kit")).toBe(false);
     expect(first.has(SIGN_IN)).toBe(false);
-    expect([...nextChoices(graph, ["vue-legal-docs-import"])].sort()).toEqual(["legal-annotation-kit", "legal-blocks-get-annotations"]);
-    expect([...nextChoices(graph, ["vue-legal-docs-import", "legal-annotation-kit"])].sort()).toEqual([
-      "legal-blocks-get-annotations",
-      "vue-iaa-metrics",
+    const afterImport = nextChoices(graph, ["vue-legal-docs-import"]);
+    expect(afterImport.has("legal-annotation-kit")).toBe(true);
+    expect(afterImport.has("legal-blocks-get-annotations")).toBe(true);
+    expect(afterImport.has("vue-legal-query-builder")).toBe(true); // another start
+    // Import picked, then Annotate: Import can still branch to Get annotations.
+    expect(nextChoices(graph, ["vue-legal-docs-import", "legal-annotation-kit"]).has("legal-blocks-get-annotations")).toBe(true);
+  });
+
+  it("keeps the picks' arrows, without shortcuts a longer picked route covers", () => {
+    const graph = blueprintGraph(reg);
+    const links = (ids: string[]) => pickedLinks(graph, ids).map((e) => `${e.from}>${e.to}`).sort();
+    expect(links(["vue-legal-docs-import", "legal-annotation-kit", "legal-blocks-get-annotations"])).toEqual([
+      "legal-annotation-kit>legal-blocks-get-annotations",
+      "vue-legal-docs-import>legal-annotation-kit",
+    ]);
+    // Two sources feeding one block keep both arrows.
+    expect(links(["vue-legal-docs-import", "vue-legal-query-builder", "legal-blocks-full-text", "legal-annotation-kit"])).toEqual([
+      "legal-blocks-full-text>legal-annotation-kit",
+      "vue-legal-docs-import>legal-annotation-kit",
+      "vue-legal-query-builder>legal-blocks-full-text",
     ]);
   });
 
-  it("needs a database when a picked module only works with one", () => {
+  it("takes a pick back with whatever only it fed", () => {
+    const graph = blueprintGraph(reg);
+    const picked = ["vue-legal-docs-import", "legal-annotation-kit", "vue-iaa-metrics", "legal-blocks-get-annotations"];
+    expect(unpick(graph, picked, "legal-annotation-kit")).toEqual(["vue-legal-docs-import", "legal-blocks-get-annotations"]);
+    expect(unpick(graph, picked, "vue-legal-docs-import")).toEqual([]);
+  });
+
+  it("needs a database when a picked module only works with one, or the picks branch", () => {
     const m = (id: string) => reg.modules[id]!;
-    expect(kindFor([m("vue-legal-docs-import"), m("legal-annotation-kit")])).toBe("pipeline");
+    const graph = blueprintGraph(reg);
+    const branched = ["vue-legal-docs-import", "legal-annotation-kit", "vue-legal-docs-visualizer"].map(m);
+    expect(kindFor([m("vue-legal-query-builder"), m("vue-legal-docs-visualizer"), m("legal-blocks-full-text")], pickedLinks(graph, ["vue-legal-query-builder", "vue-legal-docs-visualizer", "legal-blocks-full-text"]))).toBe("pipeline");
+    expect(kindFor(branched, [{ from: "vue-legal-docs-import", to: "legal-annotation-kit" }])).toBe("workspace");
+    expect(kindFor([m("vue-legal-docs-import"), m("legal-annotation-kit")], [{ from: "vue-legal-docs-import", to: "legal-annotation-kit" }])).toBe("pipeline");
     expect(kindFor([m("vue-legal-docs-import"), m("legal-blocks-get-annotations"), m("vue-legal-ml-builder")])).toBe("workspace");
   });
 });
