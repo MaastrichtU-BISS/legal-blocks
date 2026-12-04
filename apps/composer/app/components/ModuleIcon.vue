@@ -53,6 +53,16 @@ defineProps<{ name?: string; size?: number }>();
       <path d="M22 20H2" />
     </template>
 
+    <!-- A plan of pieces and the arrows between them: Build from blueprint. -->
+    <template v-else-if="name === 'blueprint'">
+      <rect x="3" y="4" width="6" height="5" rx="1" />
+      <rect x="15" y="4" width="6" height="5" rx="1" />
+      <rect x="9" y="15" width="6" height="5" rx="1" />
+      <path d="M9 6.5h6" />
+      <path d="M6 9v3.5h6V15" />
+      <path d="M18 9v3.5h-6" />
+    </template>
+
     <!-- Documents that cite each other. -->
     <template v-else-if="name === 'graph'">
       <circle cx="6" cy="7" r="2.5" />

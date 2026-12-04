@@ -139,7 +139,6 @@ async function doExport() {
       <span class="platform-name">{{ pipeline.name || "Untitled platform" }}</span>
 
       <div class="row modes">
-        <button @click="blueprint = true">Build from blueprint</button>
         <span class="muted">{{ stored ? "With database" : "Without database" }}</span>
         <button :class="{ primary: !stored }" @click="toggleStorage">
           {{ stored ? "Remove database" : "Add database" }}
@@ -173,6 +172,7 @@ async function doExport() {
         :on-board="onBoard"
         @add="insert"
         @add-login="pipeline.login = true"
+        @blueprint="blueprint = true"
       />
 
       <Board
