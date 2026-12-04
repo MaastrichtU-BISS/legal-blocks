@@ -2,7 +2,8 @@
 // One block on the canvas, where it was put, with the dots it connects by.
 //
 // The dot on the left is its input, the one on the right its output. On the
-// board (editable) the card is dragged to move it, the dots connect it, and
+// board (editable) the card is dragged to move it, the dots connect it (click
+// one then the other, or press on the output and let go on an input), and
 // while a connection is being drawn the input dot says whether it would take
 // what is coming: teal when it fits, a dashed coral ring when it would through
 // an adapter, faded when not. In the blueprint (not editable) the dots only
@@ -41,7 +42,8 @@ const emit = defineEmits<{
   select: [];
   remove: [];
   move: [to: Point];
-  startConnect: [];
+  /** pressed: by a pointer, which may drag to an input; otherwise a key. */
+  startConnect: [pressed: boolean];
   endConnect: [];
 }>();
 
@@ -103,6 +105,7 @@ const inputTitle = () =>
         :class="inputState"
         :title="inputTitle()"
         :aria-label="`${step.node.label}: input. ${inputTitle()}`"
+        :data-input-of="step.node.id"
         @click.stop="emit('endConnect')"
       />
       <span v-else class="port in" aria-hidden="true" />
@@ -125,7 +128,8 @@ const inputTitle = () =>
         :class="{ active: connectingFrom }"
         :title="connectingFrom ? 'Choose an input to connect to, or press Escape' : 'Connect from here'"
         :aria-label="`${step.node.label}: output. Connect from here`"
-        @click.stop="emit('startConnect')"
+        @pointerdown.stop.prevent="$event.button === 0 && emit('startConnect', true)"
+        @click.stop="$event.detail === 0 && emit('startConnect', false)"
       />
       <span v-else class="port out" aria-hidden="true" />
     </template>

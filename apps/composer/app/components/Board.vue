@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // The board: a canvas where blocks stay where they are dropped, and the person
-// connects them by clicking an output dot, then an input dot.
+// connects them by clicking an output dot, then an input dot, or by pressing
+// on the output dot and letting go on the input dot. Either way the arrow's
+// tip follows the pointer until it lands.
 //
 // It is meant to feel like a game with pieces rather than a form. Nothing is
 // refused here. While a connection is being drawn, the inputs that would take
@@ -112,9 +114,46 @@ function onDrop(e: DragEvent) {
 
 // --- connecting --------------------------------------------------------------
 
-function startConnect(id: string) {
-  connecting.value = connecting.value === id ? null : id;
+/** Past this many pixels a press on an output dot is a drag, not a click. */
+const DRAG = 4;
+
+function startConnect(id: string, pressed: boolean) {
   selectedLink.value = null;
+  if (connecting.value === id) {
+    connecting.value = null;
+    return;
+  }
+  connecting.value = id;
+  // The arrow starts at the dot, not wherever the pointer last was.
+  pointer.value = outAt(id) ?? pointer.value;
+  if (pressed) followPress(id);
+}
+
+/**
+ * Pressed on an output dot: if the pointer then travels, letting go over an
+ * input dot connects, and anywhere else lets the connection go. A press that
+ * does not travel is a click, and the next click on an input finishes it.
+ */
+function followPress(id: string) {
+  let start: Point | null = null;
+  let dragged = false;
+  const onMove = (e: PointerEvent) => {
+    start ??= { x: e.clientX, y: e.clientY };
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > DRAG) dragged = true;
+    pointer.value = toCanvas(e);
+  };
+  const onUp = (e: PointerEvent) => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    if (!dragged) return;
+    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-input-of]");
+    if (target && connecting.value === id) endConnect(target.dataset.inputOf!);
+    else connecting.value = null;
+    // Letting go on another element ends in a click on the canvas; it would
+    // only clear what is already cleared.
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
 }
 
 function endConnect(id: string) {
@@ -207,14 +246,15 @@ function onRemove(id: string) {
       <ModuleIcon name="database" :size="14" /> With database: every block reads and writes the same store.
     </p>
     <p v-if="connecting" class="kind connect-hint" role="status">
-      Connecting from {{ nameOf(connecting) }}: choose a lit input. Escape cancels.
+      Connecting from {{ nameOf(connecting) }}: let go on, or click, a lit input. Escape cancels.
     </p>
 
     <div v-if="steps.length === 0 && !login" class="empty-state">
       <h3>{{ stored ? "Empty application" : "Nothing on the board yet" }}</h3>
       <p>
-        Drag blocks here from the left and put them wherever you like. Connect two by clicking the dot
-        on the right of one, then the dot on the left of the other. Or start from a blueprint.
+        Drag blocks here from the left and put them wherever you like. Connect two by dragging from
+        the dot on the right of one to the dot on the left of the other, or click one dot, then the
+        other. Or start from a blueprint.
       </p>
       <p class="muted small">Tip: select a block in the list and press <kbd>Enter</kbd> to add it.</p>
     </div>

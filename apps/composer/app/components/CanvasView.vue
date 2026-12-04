@@ -44,7 +44,7 @@ const emit = defineEmits<{
   pick: [id: string];
   remove: [id: string];
   move: [id: string, to: Point];
-  startConnect: [id: string];
+  startConnect: [id: string, pressed: boolean];
   endConnect: [id: string];
   selectLink: [l: Link];
 }>();
@@ -93,7 +93,7 @@ const inAt = (id: string) => {
       @select="emit('pick', i.step.node.id)"
       @remove="emit('remove', i.step.node.id)"
       @move="emit('move', i.step.node.id, $event)"
-      @start-connect="emit('startConnect', i.step.node.id)"
+      @start-connect="(pressed) => emit('startConnect', i.step.node.id, pressed)"
       @end-connect="emit('endConnect', i.step.node.id)"
     />
     <slot :out-at="outAt" :in-at="inAt" />

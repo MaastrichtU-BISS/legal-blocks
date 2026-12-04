@@ -89,7 +89,7 @@ function head(classes: string): string | undefined {
         />
       </template>
     </template>
-    <path v-if="drawing" class="link drawing" :d="curve(drawing.from, drawing.to)" />
+    <path v-if="drawing" class="link drawing" :d="curve(drawing.from, drawing.to)" marker-end="url(#lb-head-fit)" />
   </svg>
 </template>
 
