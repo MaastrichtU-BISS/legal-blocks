@@ -12,7 +12,8 @@ import SquareLockMark from "./SquareLockMark.vue";
 interface Project {
   id: string;
   name: string;
-  kind: "pipeline" | "workspace";
+  /** Written by older versions; every project now has a database. */
+  kind?: "pipeline" | "workspace";
   updatedAt: number;
 }
 
@@ -43,7 +44,7 @@ function save() {
 
 function create() {
   const name = newName.value.trim() || `Untitled ${projects.value.length + 1}`;
-  const p: Project = { id: `p${Date.now()}`, name, kind: "pipeline", updatedAt: Date.now() };
+  const p: Project = { id: `p${Date.now()}`, name, updatedAt: Date.now() };
   projects.value.unshift(p);
   save();
   newName.value = "";
@@ -151,7 +152,7 @@ onMounted(load);
             </template>
             <template v-else>
               <strong class="project-name" @dblclick="startEdit(p)">{{ p.name }}</strong>
-              <span class="project-meta">{{ p.kind === 'workspace' ? 'With database' : 'Without database' }}, {{ new Date(p.updatedAt).toLocaleDateString() }}</span>
+              <span class="project-meta">{{ new Date(p.updatedAt).toLocaleDateString() }}</span>
             </template>
           </div>
           <div class="project-actions">

@@ -15,7 +15,6 @@ import type { Link, Manifest } from "@legal-blocks/manifest";
 import { inputOf } from "@legal-blocks/manifest";
 import type { InputState } from "./CanvasBlock.vue";
 import CanvasView, { type CanvasItem } from "./CanvasView.vue";
-import ModuleIcon from "./ModuleIcon.vue";
 import { CARD_H, CARD_W, heightOf, inPoint, outPoint } from "../composables/canvasGeometry";
 import { useBoardDrag } from "../composables/useBoardDrag";
 import type { Point, Step } from "../composables/usePlatformDraft";
@@ -24,7 +23,6 @@ const props = defineProps<{
   steps: Step[];
   links: Link[];
   selected: string | null;
-  stored: boolean;
   login: boolean;
   signInAt: Point;
   fits: (l: Link) => boolean;
@@ -242,15 +240,19 @@ function onRemove(id: string) {
     @dragleave="onDragLeave"
     @drop="onDrop"
   >
-    <p v-if="stored && (steps.length || login)" class="kind">
-      <ModuleIcon name="database" :size="14" /> With database: every block reads and writes the same store.
+    <p v-if="(steps.length || login) && !connecting" class="kind" :class="{ test: !login }">
+      <template v-if="login">Everyone signs in, so this is ready to host for real people.</template>
+      <template v-else>
+        No Sign-in: this exports a test platform where anyone can act as anyone. Add Sign-in before
+        hosting it for real people.
+      </template>
     </p>
     <p v-if="connecting" class="kind connect-hint" role="status">
       Connecting from {{ nameOf(connecting) }}: let go on, or click, a lit input. Escape cancels.
     </p>
 
     <div v-if="steps.length === 0 && !login" class="empty-state">
-      <h3>{{ stored ? "Empty application" : "Nothing on the board yet" }}</h3>
+      <h3>Nothing on the board yet</h3>
       <p>
         Drag blocks here from the left and put them wherever you like. Connect two by dragging from
         the dot on the right of one to the dot on the left of the other, or click one dot, then the
@@ -347,8 +349,11 @@ function onRemove(id: string) {
   color: var(--muted);
 }
 
-.kind :deep(svg) {
-  color: var(--accent-live);
+/* No Sign-in: said plainly, marked like the platform's own test-mode banner. */
+.kind.test {
+  padding-left: var(--space-sm);
+  border-left: 3px solid var(--warning);
+  color: var(--ink);
 }
 
 /* Floats, so the canvas does not shift under the pointer mid-connection. */
