@@ -7,7 +7,8 @@ import { requiresLogin } from "@legal-blocks/manifest";
  * in now.
  */
 export default defineEventHandler(async (event) => {
-  if (!requiresLogin(usePipeline())) return { login: false };
+  // Test mode: who the page is acting as, so it can tell what is theirs.
+  if (!requiresLogin(usePipeline())) return { login: false, user: useDb() ? currentUser(event) : null };
 
   const db = useAccountsDb(event);
   const { user: session } = await getUserSession(event);

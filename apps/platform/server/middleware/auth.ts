@@ -7,7 +7,12 @@ import { requiresLogin } from "@legal-blocks/manifest";
 
 export default defineEventHandler(async (event) => {
   if (!event.path.startsWith("/api/")) return;
-  if (!requiresLogin(usePipeline())) return;
+  if (!requiresLogin(usePipeline())) {
+    // Test mode: whoever the page chose to act as (see test-mode.ts).
+    const acting = actingAs(event);
+    if (acting) event.context.user = acting;
+    return;
+  }
 
   ensureSessionSecret();
   if (event.path.startsWith("/api/auth/")) return;
