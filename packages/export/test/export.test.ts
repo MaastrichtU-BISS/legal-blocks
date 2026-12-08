@@ -182,6 +182,7 @@ describe("what an export contains", () => {
     // one keystroke apart and only one of them keeps the work.
     expect(readme).toContain("docker compose down -v");
     expect(readme).toContain("docker compose cp platform:/app/data");
+    expect(readme).toContain("TEST MODE: NOT READY FOR REAL USERS");
     // And it must not still promise a folder the export no longer has.
     expect(readme).not.toContain('"data" folder');
 
@@ -192,6 +193,7 @@ describe("what an export contains", () => {
     expect(build(workspace)["README.txt"]).not.toContain("SIGNING IN");
     const withLogin = workspace.replace('"kind":"workspace"', '"kind":"workspace","login":true');
     expect(build(withLogin)["README.txt"]).toContain("owns the platform");
+    expect(build(withLogin)["README.txt"]).not.toContain("TEST MODE");
   });
 
   it("lists the steps in the order they run", () => {

@@ -56,6 +56,20 @@ function signInSection(port: number): string {
 `;
 }
 
+/** Without sign-in the platform is for trying out, and says so. */
+function testModeSection(): string {
+  return `TEST MODE: NOT READY FOR REAL USERS
+
+  Nobody signs in to this platform. Anyone who can open it can act as anyone,
+  chosen from the "Acting as" list at the top, which is useful for trying it out
+  or showing a class how work moves between people, and nothing more.
+
+  It only listens on this computer. Before you host it for other people, open
+  the design in the composer again, add the Sign-in block, and export it anew.
+
+`;
+}
+
 /**
  * Warns about the one file in the export that is not safe to pass on. Only
  * included when there is such a file.
@@ -147,5 +161,5 @@ IF SOMETHING GOES WRONG
       Check the terminal for a line mentioning pipeline.json. That file has to
       stay in this folder next to docker-compose.yml.
 
-${storageSection(opts.pipeline)}${requiresLogin(opts.pipeline) ? "\n" + signInSection(port) : ""}${hasCredentials ? "\n" + credentialsSection() : ""}`;
+${storageSection(opts.pipeline)}${"\n" + (requiresLogin(opts.pipeline) ? signInSection(port) : testModeSection())}${hasCredentials ? "\n" + credentialsSection() : ""}`;
 }
