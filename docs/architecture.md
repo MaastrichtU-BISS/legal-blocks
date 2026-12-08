@@ -82,7 +82,7 @@ become a bundle-analysis check in CI.
 | `/api/registry`     | yes                                 | yes                       |
 | `/api/pipeline`     | no — the draft lives in the browser | the mounted pipeline      |
 | `/api/export`       | yes                                 | no                        |
-| Database            | **no**                              | persistent-data application only |
+| Database            | **no**                              | always                    |
 | Module services     | **no**                              | those its modules declare |
 
 Both register an `/api/` catch-all that answers JSON. Without it an unknown API
@@ -182,68 +182,51 @@ built on it looked right and annotated the wrong thing.
 
 ---
 
-# 4. Application mode: the axis everything follows from
+# 4. One kind of platform, and what a block keeps
 
-There are two sorts of thing you can build:
+Every platform has a database. There used to be two kinds — a *pipeline* that
+kept nothing, and a *workspace* that stored everything — and the composer asked
+which. The only reason for the first was a case-law explorer: a search can
+find thousands of cases, and storing them for a viewer to read back is waste.
+That case is now covered by the block instead of the platform:
 
 ```
-  PIPELINE                          PERSISTENT-DATA APPLICATION
-  runs start to finish              somewhere people come back to
-  keeps nothing                     everything is stored
-  work leaves via a download        work survives; several people share it
-
-  Search -> Explore                 Documents | Labels | Tasks
-  Import -> Annotate -> Agreement      ...open a task:
-                                         Annotate -> Agreement
+  Search -> Explore                 Documents | Labels | Tasks | Searches
+  the question is kept,                ...open a task:
+  the cases never are                    Annotate -> Agreement
 ```
 
-**Mode is a property of the export, never of a module.** Not arbitrary — the
-packages say so themselves. `legal-annotation-kit` ships both `createBulkSource`
-("for hosts with no backend to save to") and `createLazySource` ("for hosts with
-an external backend"). The package is telling you the same component works
-either way and the host decides. A module declares only which kinds it *can* be
-part of.
+**A port can keep its request instead of its result.** Search's output is
+declared `{"type": "document-set@1", "keep": "request"}` (`Port.keep`,
+`keepsRequest()`). The platform stores the query a person ran in
+`kept_requests`, lists them in a **Searches** tab, and **Visualize** (or **Run
+again**, when nothing after the search shows results) runs it again and hands
+what it finds *now* straight to the blocks after it. Re-running is the point:
+a search saved last month picks up cases published since. An open-ended date
+range is kept open-ended (`keptQuery` drops an end date of today;
+`queryForNow` fills it back in).
 
-In product-facing documentation, the stored mode is a **persistent-data
-application**. The current serialization still calls it `kind: "workspace"`;
-that is an internal enum value and not the name of a separate product. Do not
-confuse it with the module's own `kind`:
+`Pipeline.kind` is still read so a typo is caught, but `exportKind()` always
+answers `workspace`, and files saved as `"pipeline"` open as workspaces. The
+pipeline bindings and the step-by-step runtime are dead code awaiting removal.
+Do not confuse this field with the module's own `kind`:
 
 | Field              | Values                     | Says                   |
 | ------------------ | -------------------------- | ---------------------- |
-| `Pipeline.kind`    | `pipeline`, `workspace`    | what the **export** is (`workspace` is the internal value for persistent data) |
+| `Pipeline.kind`    | `workspace` (`pipeline` read as it) | legacy; always a workspace |
 | `Manifest.kind`    | `source`, `ui`, `service`  | what the **module** is |
 | `Manifest.runtime` | `web`, `node`, `container` | how it is **executed** |
+| `Port.keep`        | `request`                  | store the question, not the answer |
 
-**How the mode gets chosen is a UI decision, not a model one.** The composer
-starts with a pipeline. Storage is an optional capability: adding it makes a
-persistent-data application; leaving it out makes a session pipeline, the
-simpler default. The current code and composer control still use the legacy name
-**Workspace** for this storage capability, while user-facing documentation calls
-the result an application.
+**Storage still belongs to the platform, not the module.** `legal-annotation-kit`
+ships both `createBulkSource` ("for hosts with no backend to save to") and
+`createLazySource` ("for hosts with an external backend"); the host decides.
 
-That card is deliberately **not** a registry module. It has no package, nothing
-to mount and no ports — it is the one capability the platform itself provides,
-so a manifest in `registry/` for it would describe a dependency that does not
-exist. There was such a module once, `results-download`, whose "package" lived
-in this repository; it was removed for exactly this reason. **The registry is
-for things that are really somebody else's package.**
-
-Once an export declares its mode, four things follow mechanically:
-
-1. **Storage.** A persistent-data application opens SQLite; a pipeline opens nothing.
-2. **Which binding runs.** Every host contract has two implementations (§5).
-3. **Which config fields appear.** A `ConfigField` has its own `worksIn`.
-4. **Which modules are legal.** Enforced in `validatePipeline`, so an export
-   cannot promise a screen that will not function.
-
-Point 3 is subtle and important. All five of the annotate step's task settings —
-name, labels, level, annotators, guidelines — are marked `worksIn: ["pipeline"]`.
-In a persistent-data application they do not appear in the composer, because there they are not
-the composer's decisions. They are made by the user, once per task, in a form.
-
-That is the difference between a platform and an appliance, in one field:
-**settings moved from build time to run time.**
+Settings follow the same logic. All five of the annotate step's task settings —
+name, labels, level, annotators, guidelines — are marked `worksIn: ["pipeline"]`,
+so they never appear in the composer now: they are made by the user, once per
+task, in a form. That is the difference between a platform and an appliance, in
+one field: **settings moved from build time to run time.**
 
 ---
 
@@ -310,17 +293,17 @@ It never names a module.
 implementations, one per kind. This is the single place where "the same
 component, fed differently" is expressed.
 
-| Contract              | Module                    | persistent-data application   | pipeline                        |
+| Contract              | Module                    | workspace (used)             | pipeline (legacy)               |
 | --------------------- | ------------------------- | ---------------------------- | ------------------------------- |
 | `AnnotationSource`    | legal-annotation-kit      | task by id from the database | task built from node config     |
 | `MetricsSource`       | vue-iaa-metrics           | SQL-filtered queries         | in-memory over the session task |
 | `DocumentImport`      | vue-legal-docs-import     | saves a dataset              | holds documents for the session |
-| `DocumentSearch`      | vue-legal-query-builder   | results held per node        | results held per node           |
+| `DocumentSearch`      | vue-legal-query-builder   | keeps the request; results held per node | results held per node |
 | `DocumentPassthrough` | vue-legal-docs-visualizer | renders; ends a branch        | same                            |
 
 Modules never learn the difference between the two columns.
 
-## The persistent-data application screen
+## The workspace screen
 
 Nobody owns it; three things collaborate, which is the contract working:
 
@@ -346,17 +329,22 @@ furniture.
 
 # 6. Storage
 
-A persistent-data application opens SQLite at `data/platform.db` through `packages/db`.
+Every platform opens SQLite at `data/platform.db` through `packages/db`.
 
 ```
   users
     |-- datasets ----< documents
     |-- labelsets
     |-- tasks                (-> one dataset, one labelset)
-    +-- assignments ---+--- span_annotations ---< span_relations
-                       |--- document_annotations
-                       +--- document_relations   (assignment -> assignment)
+    |-- assignments ---+--- span_annotations ---< span_relations
+    |                  |--- document_annotations
+    |                  +--- document_relations   (assignment -> assignment)
+    +-- kept_requests        (a block's saved request, per person and node)
 ```
+
+`kept_requests` was added after the first schema, so it is created `IF NOT
+EXISTS` on every open; that is all an additive table needs. Running the same
+request again moves it to the top rather than listing it twice.
 
 **Why two annotation tables.** A task has an annotation level. At word,
 sentence, paragraph or character level an annotation is a labelled *span* with
@@ -406,9 +394,15 @@ a naive test.
 ## Signing in
 
 Adding **Sign-in** in the composer writes `"login": true` into `pipeline.json`,
-and everyone then signs in with an email and password. It is independent of
-kind: a pipeline that keeps no work still opens `platform.db` for its accounts
-and leaves the other tables empty.
+and everyone then signs in with an email and password.
+
+**Without it the platform is in test mode.** Nobody signs in; a cookie,
+`lb-acting-as`, names who the page acts as, and `server/middleware/auth.ts`
+treats that person as signed in (`server/utils/test-mode.ts`). The runtime shows
+an **Acting as** menu (the owner first) with **Add a person**, which creates a
+simulated `<name>@simulated.test` account, and a banner saying it is not ready
+for real users. The export's README says the same. This is for trying a design
+out or a class demo; the composer recommends Sign-in for anything hosted.
 
 `nuxt-auth-utils` does the two parts worth not writing ourselves — scrypt
 password hashes and an encrypted session cookie. The cookie holds only the
@@ -429,7 +423,7 @@ that address makes the row theirs.
 Nobody is an editor or an annotator in general. You edit what you created —
 a dataset, a labelset, a task — and you annotate in a task where you were given
 documents; making a task and adding yourself makes you both. The routes check
-this through `server/utils/access.ts`, and the persistent-data application works out the same
+this through `server/utils/access.ts`, and the workspace works out the same
 thing per task in `OpenTask.vue` to decide what to show. The runtime view
 component and source directory retain the internal `workspace` name.
 
@@ -693,7 +687,7 @@ npm run type-check
 ```
 
 The platform dev server runs against `apps/platform/dev/pipeline.json` — a
-persistent-data application with import, annotation and metrics. Its database is
+workspace with import, annotation and metrics. Its database is
 `apps/platform/dev/data/`, gitignored; **delete that folder to start over**.
 Edit the dev pipeline to work against a different composition; the server reads
 it once at boot, so restart after changing it.
@@ -717,7 +711,7 @@ LEGAL_BLOCKS_IAA_URL=http://localhost:8080 npm run dev:platform
       resolve.ts         a step's input is the step before it
       ModuleHost.vue     mounts one module, names none
       bindings/          one file per host contract, + index
-      workspace/           the persistent-data shell; OpenTask is a task, open
+      workspace/           the workspace shell; OpenTask is a task, open
     sources/             adapters onto packages' own source interfaces
     modules/             the import map
     api/                 every call the frontend makes, by subject
