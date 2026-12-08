@@ -58,14 +58,12 @@ export function linkFits(p: Pipeline, reg: Registry, link: Link): boolean {
 }
 
 /**
- * The design as the platform reads it: a pipeline's steps in the order their
- * links run, and no links or positions. Call it on a design that is ready
- * (notReady is empty); otherwise the order is whatever it was.
+ * The design as the platform reads it: its blocks and the arrows between
+ * them, without where they sat on the board. The arrows say which blocks a
+ * search hands its results to.
  */
-export function forExport(p: Pipeline, reg: Registry): Pipeline {
-  const { links: _links, ...rest } = p;
-  const nodes = (exportKind(p) === "pipeline" ? chainOrder(p, reg) : null) ?? p.nodes;
-  return { ...rest, nodes: nodes.map(({ position: _position, ...n }) => n) };
+export function forExport(p: Pipeline, _reg: Registry): Pipeline {
+  return { ...p, kind: "workspace", nodes: p.nodes.map(({ position: _position, ...n }) => n) };
 }
 
 /** A pipeline's nodes along its links, when they form one line covering every node. */

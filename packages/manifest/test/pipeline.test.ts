@@ -52,12 +52,11 @@ describe("a valid pipeline", () => {
     expect(requiresLogin(p)).toBe(true);
   });
 
-  // Storing nothing does not mean running nothing: searching happens on the
-  // server, because that is where the access token lives. An explorer has no
-  // database and still has a backend.
-  it("gives a pipeline that stores nothing a backend anyway", () => {
+  // There is always a database now. A design saved without one opens with
+  // one, and its search still runs on the server, where the token lives.
+  it("opens a design saved without a database as one with", () => {
     const p = parsePipeline(explorer, reg);
-    expect(exportKind(p)).toBe("pipeline");
+    expect(exportKind(p)).toBe("workspace");
     expect(serviceIds(p, reg)).toEqual(["legal-docs"]);
   });
 
@@ -112,18 +111,6 @@ describe("reading a pipeline written when this was a graph", () => {
 
 describe("validation", () => {
   const cases: Record<string, { json: string; wantError: string }> = {
-    // Only in a pipeline. In a workspace the task a tool is opened against
-    // supplies what it needs, so a tool that reads nothing before it is fine.
-    "metrics before annotate": {
-      json: `{"kind":"pipeline","nodes":[
-        {"id":"docs","module":"vue-legal-docs-import"},
-        {"id":"metrics","module":"vue-iaa-metrics"}]}`,
-      wantError: "no adapter declared",
-    },
-    "a first step that needs input": {
-      json: `{"kind":"pipeline","nodes":[{"id":"metrics","module":"vue-iaa-metrics"}]}`,
-      wantError: "it is the first step",
-    },
     "unknown module": {
       json: `{"nodes":[{"id":"x","module":"does-not-exist"}]}`,
       wantError: "unknown module",
@@ -150,31 +137,6 @@ describe("validation", () => {
     });
   }
 
-  // Refusing is only half of it: someone putting annotation after search has a
-  // reasonable idea and is missing a piece, and the message has to say which.
-  it("says what is missing when annotation follows search", () => {
-    expect(() =>
-      parsePipeline(
-        `{"kind":"pipeline","nodes":[
-          {"id":"search","module":"vue-legal-query-builder"},
-          {"id":"annotate","module":"legal-annotation-kit"}]}`,
-        reg,
-      ),
-    ).toThrow(/preprocessing/);
-  });
-
-  // The message has to name both ends. "Cannot connect" without saying which
-  // step produces what leaves someone counting steps to find the join.
-  it("names the step in front when the types do not meet", () => {
-    expect(() =>
-      parsePipeline(
-        `{"kind":"pipeline","nodes":[
-          {"id":"docs","module":"vue-legal-docs-import"},
-          {"id":"metrics","module":"vue-iaa-metrics"}]}`,
-        reg,
-      ),
-    ).toThrow(/step "metrics" needs annotated-task@1.*"docs".*corpus@1/s);
-  });
 });
 
 describe("what a stored platform needs", () => {
@@ -217,17 +179,12 @@ describe("what a stored platform needs", () => {
 
 describe("search to annotation", () => {
   it("goes through Get full text, never straight across", () => {
-    const chain = (modules: string[]) =>
-      JSON.stringify({
-        version: 1,
-        name: "S",
-        kind: "pipeline",
-        nodes: modules.map((module, i) => ({ id: `n${i}`, module })),
-      });
-    expect(() =>
-      parsePipeline(chain(["vue-legal-query-builder", "legal-blocks-full-text", "legal-annotation-kit"]), reg),
-    ).not.toThrow();
-    expect(() => parsePipeline(chain(["vue-legal-query-builder", "legal-annotation-kit"]), reg)).toThrow();
+    const design = (modules: string[]) =>
+      parsePipeline({ version: 1, name: "S", nodes: modules.map((module, i) => ({ id: `n${i}`, module })) }, reg);
+    expect(notReady(design(["vue-legal-query-builder", "legal-blocks-full-text", "legal-annotation-kit"]), reg)).toEqual([]);
+    expect(notReady(design(["vue-legal-query-builder", "legal-annotation-kit"]), reg)).toEqual([
+      expect.stringMatching(/^Annotate needs documents, but nothing is connected to it/),
+    ]);
   });
 
   it("lets a stored platform annotate judgments a search found", () => {
@@ -264,10 +221,11 @@ describe("a board arranged freely, checked at export", () => {
     expect(chainOrder(p, reg)!.map((n) => n.module)).toEqual(["vue-legal-docs-import", "legal-annotation-kit", "vue-iaa-metrics"]);
   });
 
-  it("exports the line in order, without the board's links or positions", () => {
+  it("exports the blocks and their arrows, without positions, always with a database", () => {
     const out = forExport(board("pipeline", ["legal-annotation-kit", "vue-legal-docs-import"], [[1, 0]]), reg);
-    expect(out.nodes).toEqual([{ id: "n1", module: "vue-legal-docs-import" }, { id: "n0", module: "legal-annotation-kit" }]);
-    expect("links" in out).toBe(false);
+    expect(out.nodes).toEqual([{ id: "n0", module: "legal-annotation-kit" }, { id: "n1", module: "vue-legal-docs-import" }]);
+    expect(out.links).toEqual([{ from: "n1", to: "n0" }]);
+    expect(out.kind).toBe("workspace");
     expect(() => parsePipeline(out, reg)).not.toThrow();
   });
 
@@ -280,33 +238,15 @@ describe("a board arranged freely, checked at export", () => {
     );
   });
 
-  it("asks a pipeline for one line: no branches, nothing left unconnected", () => {
-    const branched = board("pipeline", ["vue-legal-query-builder", "vue-legal-docs-visualizer", "legal-blocks-full-text"], [[0, 1], [0, 2]]);
-    expect(chainProblems(branched, reg)).toEqual(["Search documents feeds more than one block, but a pipeline runs as one line."]);
-    const apart = board("pipeline", ["vue-legal-docs-import", "vue-legal-query-builder"], []);
-    expect(chainProblems(apart, reg)).toEqual([
-      "Import documents is not connected to the other blocks.",
-      "Search documents is not connected to the other blocks.",
-    ]);
-  });
-
-  it("lets a database platform feed one tool from several, and asks a pipeline for one", () => {
+  it("lets one tool read from several, even in a design saved without a database", () => {
     const modules = ["vue-legal-docs-import", "vue-legal-query-builder", "legal-blocks-full-text", "legal-annotation-kit"];
     const links: [number, number][] = [[0, 3], [1, 2], [2, 3]];
     expect(chainProblems(board("workspace", modules, links), reg)).toEqual([]);
-    expect(chainProblems(board("pipeline", modules, links), reg)).toContain(
-      "Annotate reads from more than one block, but a pipeline runs as one line.",
-    );
+    expect(chainProblems(board("pipeline", modules, links), reg)).toEqual([]);
   });
 
   it("lets a database platform keep tools apart, so long as each has what it needs", () => {
     expect(chainProblems(board("workspace", ["vue-legal-docs-import", "vue-legal-query-builder"], []), reg)).toEqual([]);
-  });
-
-  it("names a block that belongs in the other kind of platform", () => {
-    expect(chainProblems(board("pipeline", ["vue-legal-docs-import", "vue-legal-ml-builder"], [[0, 1]]), reg)).toContain(
-      "Train models needs a database. Add the database, or remove it.",
-    );
   });
 
   it("knows which adapters fit between two blocks", () => {

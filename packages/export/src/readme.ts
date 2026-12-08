@@ -1,26 +1,11 @@
 // The only part of an export written for somebody who has never used a
 // terminal. Everything else in the zip is for a machine.
 
-import { exportKind, order, requiresLogin, type Pipeline } from "@legal-blocks/manifest";
+import { order, requiresLogin, type Pipeline } from "@legal-blocks/manifest";
 import { DEFAULT_PORT, type ExportOptions } from "./options.js";
 
-/**
- * Tells the recipient where their work lives, which differs completely between
- * the two kinds of export and is the thing they most need to know before they
- * start typing into one.
- */
-function storageSection(pipeline: Pipeline): string {
-  if (exportKind(pipeline) === "pipeline") {
-    return `YOUR WORK
-
-  This platform does not save anything outside your browser. Work stays in the
-  browser you did it in: it survives reloading the page and restarting the
-  platform, but it is lost if you clear your browsing data, and it is not
-  visible in another browser or to anyone else.
-
-  Use the download step to save your results before you finish.
-`;
-  }
+/** Tells the recipient where their work lives, before they start typing into it. */
+function storageSection(): string {
   return `YOUR WORK
 
   Everything you do is saved as you go, inside the platform's own storage, so
@@ -161,5 +146,5 @@ IF SOMETHING GOES WRONG
       Check the terminal for a line mentioning pipeline.json. That file has to
       stay in this folder next to docker-compose.yml.
 
-${storageSection(opts.pipeline)}${"\n" + (requiresLogin(opts.pipeline) ? signInSection(port) : testModeSection())}${hasCredentials ? "\n" + credentialsSection() : ""}`;
+${storageSection()}${"\n" + (requiresLogin(opts.pipeline) ? signInSection(port) : testModeSection())}${hasCredentials ? "\n" + credentialsSection() : ""}`;
 }

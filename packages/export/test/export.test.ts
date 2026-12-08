@@ -175,7 +175,7 @@ describe("what an export contains", () => {
     expect(build(workspace)["docker-compose.yml"]).not.toContain("credentials.json");
   });
 
-  it("tells the reader where work goes, and it differs by kind", () => {
+  it("tells the reader where work goes", () => {
     const readme = build(workspace)["README.txt"] ?? "";
     expect(readme).toContain("saved as you go");
     // The destructive one has to be named, because "down" and "down -v" are
@@ -186,7 +186,8 @@ describe("what an export contains", () => {
     // And it must not still promise a folder the export no longer has.
     expect(readme).not.toContain('"data" folder');
 
-    expect(build(searching)["README.txt"]).toContain("does not save anything");
+    // A design saved without a database gets one now, and says so.
+    expect(build(searching)["README.txt"]).toContain("saved as you go");
   });
 
   it("explains signing in only when the platform asks for it", () => {

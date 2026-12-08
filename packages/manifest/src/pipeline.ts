@@ -59,9 +59,14 @@ export interface Pipeline {
   links?: Link[];
 }
 
-/** What this is, defaulting to a workspace. */
-export function exportKind(p: Pipeline): Kind {
-  return p.kind ?? "workspace";
+/**
+ * What this is: always a workspace, with a database. A platform that stored
+ * nothing existed so a search could hand thousands of results straight to a
+ * viewer; a search now keeps only its request (Port.keep) and does that in a
+ * workspace too. Designs and exports saved as "pipeline" open as workspaces.
+ */
+export function exportKind(_p: Pipeline): Kind {
+  return "workspace";
 }
 
 /** Whether this platform asks people to sign in. Absent means it does not. */
@@ -138,10 +143,12 @@ function validatePipeline(p: Pipeline, reg: Registry): void {
     throw new Error("pipeline has no nodes");
   }
 
-  const kind = exportKind(p);
-  if (kind !== "pipeline" && kind !== "workspace") {
-    throw new Error(`unknown kind "${kind}" — expected pipeline or workspace`);
+  // Still checked, so a typo is not read as something meant: a file saved
+  // with either word opens as a workspace (exportKind).
+  if (p.kind !== undefined && p.kind !== "pipeline" && p.kind !== "workspace") {
+    throw new Error(`unknown kind "${p.kind}" — expected pipeline or workspace`);
   }
+  const kind = exportKind(p);
   if (p.login !== undefined && typeof p.login !== "boolean") {
     throw new Error(`login must be true or false, not ${JSON.stringify(p.login)}`);
   }
