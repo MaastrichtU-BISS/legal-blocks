@@ -6,13 +6,13 @@
 import { getDatasetDocuments } from "../../api";
 import type { BindingContext, CorpusValue, ResultNode } from "./types";
 
-/** Resolves a corpus port to plain documents, whichever kind produced it. */
+/** Resolves a corpus port to plain documents, whichever block produced it. */
 export async function documentsOf(
   value: CorpusValue,
 ): Promise<{ name: string; full_text: string }[]> {
   if (value.kind === "documents") return value.documents;
   if (value.kind === "results") {
-    // Unreachable through a pipeline: no adapter turns a document set into a
+    // Unreachable through a link: no adapter turns a document set into a
     // corpus, so the composer will not let one be connected here. If it ever
     // arrives, something built this value by hand, and quietly treating a
     // case's summary as its text is the mistake worth failing over.
@@ -39,8 +39,8 @@ export async function resultsOf(value: CorpusValue): Promise<ResultNode[]> {
 /**
  * The task these steps are working on.
  *
- * In a stored platform every task is made by somebody in the Tasks tab, so
- * there is always one open by the time a step mounts. Reaching here without one
+ * Every task is made by somebody in the Tasks tab, so there is always one
+ * open by the time a step mounts. Reaching here without one
  * means a step was mounted outside the workspace, which is a wiring mistake
  * rather than something to paper over by inventing a task.
  */

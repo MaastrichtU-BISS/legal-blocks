@@ -21,9 +21,9 @@ const props = defineProps<{
   /** At most this many judgments are fetched. */
   limit: number;
   fetch: (batch: { ecli: string; dataset?: string }[]) => Promise<FullText[]>;
-  /** Keeps the documents: for the next step, or as a stored dataset. */
+  /** Keeps the documents, as a stored dataset. */
   keep: (documents: { name: string; source: string; full_text: string }[]) => Promise<void>;
-  /** "Use these documents" in a session, "Save as documents" when stored. */
+  /** What the keep button says. */
   keepLabel: string;
 }>();
 
