@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   requireAssignmentAccess(event, id);
   const body = await readBody<Assignment>(event);
   try {
-    saveAssignment(requireDb(event), id, body);
+    saveAssignment(useDb(), id, body);
   } catch (e) {
     if (e instanceof NotFoundError) throw fail(event, 404, `no assignment ${id}`);
     throw e;

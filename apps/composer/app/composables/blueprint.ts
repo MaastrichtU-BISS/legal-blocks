@@ -10,8 +10,8 @@
 // that feeds it, and any arrow can be dropped or added. Sign-in has no edges
 // and can be picked at any time.
 
-import type { Kind, Link, Manifest, Registry } from "@legal-blocks/manifest";
-import { accepts, feeds, inputOf, supportsKind } from "@legal-blocks/manifest";
+import type { Link, Manifest, Registry } from "@legal-blocks/manifest";
+import { accepts, feeds, inputOf } from "@legal-blocks/manifest";
 
 export const SIGN_IN = "sign-in";
 
@@ -145,19 +145,6 @@ function withoutOrphans(graph: Blueprint, picks: Picks): Picks {
     blocks = blocks.filter((b) => b !== orphan);
     links = links.filter((l) => l.from !== orphan && l.to !== orphan);
   }
-}
-
-/**
- * A database when any picked module works only with one, or when the picks
- * are not one line (a branch, or two starts): a pipeline runs as one line.
- */
-export function kindFor(picked: Manifest[], links: { from: string; to: string }[] = []): Kind {
-  if (picked.some((m) => !supportsKind(m, "pipeline"))) return "workspace";
-  const ids = picked.map((m) => m.id);
-  const into = (id: string) => links.filter((l) => l.to === id).length;
-  const out = (id: string) => links.filter((l) => l.from === id).length;
-  const line = ids.filter((id) => into(id) === 0).length <= 1 && ids.every((id) => into(id) <= 1 && out(id) <= 1);
-  return line ? "pipeline" : "workspace";
 }
 
 /**

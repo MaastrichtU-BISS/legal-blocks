@@ -11,10 +11,6 @@
     "component": "FullTextStep"
   },
   "host": "FullText",
-  "worksIn": [
-    "pipeline",
-    "workspace"
-  ],
   "services": [
     "legal-docs"
   ],

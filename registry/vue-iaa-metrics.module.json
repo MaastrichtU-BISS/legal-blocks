@@ -12,10 +12,6 @@
     "style": "vue-iaa-metrics/style.css"
   },
   "host": "MetricsSource",
-  "worksIn": [
-    "pipeline",
-    "workspace"
-  ],
   "requiredRole": "editor",
   "services": [
     "lawnotation-iaa"

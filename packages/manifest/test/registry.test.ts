@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
-import { buildRegistry, canConnect, moduleIds, supportsKind, appliesIn } from "../src/index.js";
+import { buildRegistry, canConnect, keepsRequest, moduleIds } from "../src/index.js";
 import { loadRegistry } from "../src/registry-fs.js";
 
 // The real registry, so these tests break when a manifest does — which is the
@@ -30,51 +30,9 @@ describe("the registry", () => {
     expect(canConnect(reg, "document-set@1", "corpus@1")).toBe(false);
   });
 
-  // Every module in the registry happens to work in both kinds today, so the
-  // restriction is checked against a manifest made here. Testing it through
-  // whichever module is currently narrow would mean the rule quietly stops
-  // being covered the day that module changes — which is what happened when
-  // results-download was removed.
-  it("keeps a module out of a kind it does not declare", () => {
-    const reg = buildRegistry(
-      [
-        {
-          id: "stored-only",
-          name: "Stored only",
-          kind: "ui",
-          runtime: "web",
-          worksIn: ["workspace"],
-          entry: { package: "x", component: "X" },
-        },
-      ],
-      [],
-    );
-
-    const m = reg.modules["stored-only"]!;
-    expect(supportsKind(m, "workspace")).toBe(true);
-    expect(supportsKind(m, "pipeline")).toBe(false);
-  });
-
-  // An empty or absent worksIn means "anywhere", which is what every module in
-  // the registry relies on.
-  it("lets a module that names no kinds run in both", async () => {
+  it("keeps a search as its request, and an import as its documents", async () => {
     const reg = await loadRegistry(REGISTRY_DIR);
-    const kit = reg.modules["legal-annotation-kit"]!;
-    expect(supportsKind(kit, "pipeline")).toBe(true);
-    expect(supportsKind(kit, "workspace")).toBe(true);
-  });
-
-  // The whole migration from "one exported platform = one task": these
-  // settings are the composer's business only where there is no screen for
-  // making tasks.
-  it("scopes the annotate step's task settings to pipelines", async () => {
-    const reg = await loadRegistry(REGISTRY_DIR);
-    const kit = reg.modules["legal-annotation-kit"]!;
-    for (const key of ["task_name", "labels", "annotation_level", "annotators"]) {
-      const field = kit.config?.find((f) => f.key === key);
-      expect(field, `${key} is missing from the manifest`).toBeDefined();
-      expect(appliesIn(field!, "pipeline")).toBe(true);
-      expect(appliesIn(field!, "workspace")).toBe(false);
-    }
+    expect(keepsRequest(reg.modules["vue-legal-query-builder"])).toBe(true);
+    expect(keepsRequest(reg.modules["vue-legal-docs-import"])).toBe(false);
   });
 });

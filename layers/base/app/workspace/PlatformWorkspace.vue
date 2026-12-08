@@ -23,6 +23,7 @@ import "../assets/shell.css";
 import ModuleHost from "../runtime/ModuleHost.vue";
 import type { ResolveEnv } from "../runtime/resolve";
 import type { Manifest, Pipeline, Registry } from "@legal-blocks/manifest";
+import { keepsRequest, linksOf } from "@legal-blocks/manifest";
 import type { DatasetSummary, LabelsetSummary, MlModelSummary, PublicationSummary, TaskSummary } from "../api";
 import { getDatasets, getLabelsets, getMlModels, getTasks, signedInId } from "../api";
 import RemoveButton from "../components/RemoveButton.vue";
@@ -33,6 +34,9 @@ import { kindLabel, publicationsTab, publishedOn } from "./publications";
 import { trainingTab } from "./training";
 import OpenTask from "./OpenTask.vue";
 import NewTaskForm from "./NewTaskForm.vue";
+import SearchResults from "./SearchResults.vue";
+import { lastRun, searchesTab, searchesTabId } from "./searches";
+import type { KeptRequest } from "../api";
 
 const props = defineProps<{
   env: ResolveEnv;
@@ -43,11 +47,41 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ changed: [] }>();
 
-/** The modules that bring documents in: import, search, whatever comes next. */
+const blocks = computed(() =>
+  props.pipeline.nodes.map((node) => ({ node, manifest: props.registry.modules[node.module] })),
+);
+
+/**
+ * Blocks kept as what was asked (Port.keep), such as Search documents. Each
+ * gets a tab of its own, and the blocks it feeds open from there with what it
+ * finds now, so nothing it finds is stored.
+ */
+const keepers = computed(() => blocks.value.filter((b) => keepsRequest(b.manifest)));
+const fedByKeeper = computed(() => {
+  const keeperIds = new Set(keepers.value.map((k) => k.node.id));
+  return new Set(
+    linksOf(props.pipeline, props.registry)
+      .filter((l) => keeperIds.has(l.from))
+      .map((l) => l.to),
+  );
+});
+
+/** The blocks a kept block feeds, in the order they were placed. */
+function consumersOf(nodeId: string) {
+  const to = new Set(linksOf(props.pipeline, props.registry).filter((l) => l.from === nodeId).map((l) => l.to));
+  return blocks.value
+    .filter((b) => to.has(b.node.id) && b.manifest)
+    .map((b) => ({ node: b.node, manifest: b.manifest as Manifest }));
+}
+
+/** "Visualize" when a block after the search shows what it found; otherwise it only runs again. */
+function rerunLabel(nodeId: string): string {
+  return consumersOf(nodeId).some((c) => !c.manifest.outputs?.length) ? "Visualize" : "Run again";
+}
+
+/** The modules that bring documents in and store them: import, whatever comes next. */
 const sources = computed(() =>
-  props.pipeline.nodes
-    .map((node) => ({ node, manifest: props.registry.modules[node.module] }))
-    .filter((s) => s.manifest?.kind === "source"),
+  blocks.value.filter((s) => s.manifest?.kind === "source" && !keepsRequest(s.manifest)),
 );
 
 /**
@@ -63,7 +97,8 @@ const preparers = computed(() =>
         manifest?.kind !== "source" &&
         (manifest?.inputs ?? []).some((p) => p.required) &&
         (manifest?.outputs ?? []).some((p) => p.type === "corpus@1"),
-    ),
+    )
+    .filter(({ node }) => !fedByKeeper.value.has(node.id)),
 );
 
 /**
@@ -180,8 +215,33 @@ const modelsTab = withRemoval({
  * so an ML classroom does not open on an empty Documents tab.
  */
 const firstTab = computed(() =>
-  taskModules.value.length ? "tasks" : mlModules.value.length ? "models" : "datasets",
+  taskModules.value.length
+    ? "tasks"
+    : mlModules.value.length
+      ? "models"
+      : keepers.value.length
+        ? searchesTabId(keepers.value[0]!.node.id)
+        : "datasets",
 );
+
+/** Whether anything here makes or reads stored documents. */
+const storesDocuments = computed(
+  () =>
+    sources.value.length > 0 ||
+    preparers.value.length > 0 ||
+    // Get full text after a search saves documents.
+    keepers.value.some((k) => consumersOf(k.node.id).some((c) => outputsCorpus(c.manifest))) ||
+    taskModules.value.length > 0 ||
+    trainingSources.value.length > 0,
+);
+
+function outputsCorpus(m: Manifest): boolean {
+  return (m.outputs ?? []).some((p) => p.type === "corpus@1");
+}
+
+function searchLabel(k: { node: { label?: string }; manifest?: Manifest }): string {
+  return keepers.value.length > 1 ? k.node.label || k.manifest?.name || "Searches" : "Searches";
+}
 
 /** The ML module's context, opened at one model. */
 function modelEnv(row: Row): ResolveEnv {
@@ -194,7 +254,8 @@ function accuracy(row: Row): string {
 }
 
 const tabs = computed<RemovableTab[]>(() => {
-  const out: RemovableTab[] = [
+  const out: RemovableTab[] = keepers.value.map((k) => searchesTab(k.node.id, searchLabel(k), rerunLabel(k.node.id)));
+  if (storesDocuments.value) out.push(
     withRemoval({
       id: "datasets",
       label: "Documents",
@@ -209,7 +270,7 @@ const tabs = computed<RemovableTab[]>(() => {
       createTitle: "Add documents",
       empty: "No documents yet. Everything else here is made from these.",
     }, datasetRemoval),
-  ];
+  );
 
   if (trainingSources.value.length) out.push(withRemoval(trainingTab, trainingSetRemoval));
   if (mlModules.value.length) out.push(modelsTab);
@@ -331,6 +392,37 @@ function created() {
       <div class="lw-actions">
         <button class="lw-primary" @click="done">Done</button>
       </div>
+    </template>
+
+    <!-- A new search: the form, then what it found in the blocks it feeds.
+         The search itself is kept as it runs. -->
+    <template v-for="k in keepers" :key="`create-${k.node.id}`" #[`create-${searchesTabId(k.node.id)}`]="{ done }">
+      <div class="pane">
+        <ModuleHost :env="env" :node="k.node" :manifest="k.manifest as Manifest" :revision="0" />
+      </div>
+      <SearchResults :env="env" :node-id="k.node.id" :consumers="consumersOf(k.node.id)" />
+      <div class="lw-actions">
+        <button class="lw-primary" @click="done">Done</button>
+      </div>
+    </template>
+
+    <!-- A saved search, run again: what it finds now, in the blocks it feeds. -->
+    <template v-for="k in keepers" :key="`open-${k.node.id}`" #[`open-${searchesTabId(k.node.id)}`]="{ item }">
+      <SearchResults
+        :key="(item as KeptRequest).id"
+        :env="env"
+        :node-id="k.node.id"
+        :consumers="consumersOf(k.node.id)"
+        :kept="item as KeptRequest"
+      />
+    </template>
+
+    <template v-for="k in keepers" :key="`found-${k.node.id}`" #[`cell-${searchesTabId(k.node.id)}-found`]="{ item }">
+      {{ (item as KeptRequest).found ?? "–" }}
+    </template>
+
+    <template v-for="k in keepers" :key="`run-${k.node.id}`" #[`cell-${searchesTabId(k.node.id)}-run_at`]="{ item }">
+      {{ lastRun(item as KeptRequest) }}
     </template>
 
     <!-- The ML workbench, whole: upload, train, try a model. Closing it

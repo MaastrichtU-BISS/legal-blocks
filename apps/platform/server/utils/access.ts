@@ -10,7 +10,7 @@ export function canEdit(me: Account, ownerId: number): boolean {
 }
 
 function findTask(event: H3Event, taskId: number) {
-  const task = tasks(requireDb(event)).find((t) => t.id === taskId);
+  const task = tasks(useDb()).find((t) => t.id === taskId);
   if (!task) throw fail(event, 404, `no task ${taskId}`);
   return task;
 }
@@ -36,7 +36,7 @@ export function requireTaskAccess(event: H3Event, taskId: number): void {
  */
 export function requireAssignmentAccess(event: H3Event, assignmentId: number): void {
   const me = currentUser(event);
-  const db = requireDb(event);
+  const db = useDb();
   const owners = assignmentOwners(db, assignmentId);
   if (!owners) return;
   if (owners.annotator === me.id) {
@@ -50,7 +50,7 @@ export function requireAssignmentAccess(event: H3Event, assignmentId: number): v
 }
 
 export function requireLabelsetEditor(event: H3Event, labelsetId: number): void {
-  const labelset = labelsets(requireDb(event)).find((l) => l.id === labelsetId);
+  const labelset = labelsets(useDb()).find((l) => l.id === labelsetId);
   if (!labelset) throw fail(event, 404, `no labelset ${labelsetId}`);
   if (!canEdit(currentUser(event), labelset.user_id)) {
     throw fail(event, 403, "only whoever made these labels can change them");
@@ -58,7 +58,7 @@ export function requireLabelsetEditor(event: H3Event, labelsetId: number): void 
 }
 
 export function requireDatasetEditor(event: H3Event, datasetId: number): void {
-  const dataset = datasets(requireDb(event)).find((d) => d.id === datasetId);
+  const dataset = datasets(useDb()).find((d) => d.id === datasetId);
   if (!dataset) throw fail(event, 404, `no dataset ${datasetId}`);
   if (!canEdit(currentUser(event), dataset.user_id)) {
     throw fail(event, 403, "only whoever added these documents can see them");

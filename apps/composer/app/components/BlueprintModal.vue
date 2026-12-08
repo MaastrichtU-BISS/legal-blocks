@@ -8,17 +8,15 @@
 // blueprint.ts). A pick comes in connected from every pick that feeds it; an
 // arrow is clicked to drop it, or a teal one to add it. Clicking a pick takes
 // it back, with whatever only it fed. Sign-in can be switched on at any time. OK puts the picks on the board
-// as the current design, laid out the same way, with a database when a pick
-// only works with one or the picks are not one line.
+// as the current design, laid out the same way.
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
-import type { Kind, Link, Manifest, Registry } from "@legal-blocks/manifest";
+import type { Link, Manifest, Registry } from "@legal-blocks/manifest";
 import CanvasView, { type CanvasItem } from "./CanvasView.vue";
 import type { Mark } from "./CanvasBlock.vue";
 import { CARD_W, heightOf } from "../composables/canvasGeometry";
 import {
   blueprintGraph,
-  kindFor,
   layoutBlueprint,
   nextChoices,
   NO_PICKS,
@@ -34,7 +32,7 @@ import {
 const props = defineProps<{ registry: Registry }>();
 const emit = defineEmits<{
   close: [];
-  choose: [modules: Manifest[], login: boolean, kind: Kind, links: Link[], at: Map<string, Spot>];
+  choose: [modules: Manifest[], login: boolean, links: Link[], at: Map<string, Spot>];
 }>();
 
 const graph = computed(() => blueprintGraph(props.registry));
@@ -44,7 +42,6 @@ const kept = computed(() => picks.value.links);
 const login = ref(false);
 const choices = computed(() => nextChoices(graph.value, path.value));
 const picked = computed(() => path.value.map((id) => props.registry.modules[id]!));
-const kind = computed(() => kindFor(picked.value, kept.value));
 
 const layout = computed(() => layoutBlueprint(graph.value, (n) => heightOf(n.manifest)));
 const spots = computed(() => layout.value.spots);
@@ -106,7 +103,7 @@ function startAgain() {
 function ok() {
   const own = pickedGraph(graph.value, picks.value);
   const at = layoutBlueprint(own, (n) => heightOf(n.manifest)).spots;
-  emit("choose", picked.value, login.value, kind.value, kept.value, at);
+  emit("choose", picked.value, login.value, kept.value, at);
 }
 
 const dialog = ref<HTMLElement | null>(null);
@@ -156,7 +153,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
         <p class="summary">
           <template v-if="picked.length || login">
             <span v-if="login">Sign-in · </span>{{ picked.map((m) => m.name).join(", ") || "no blocks yet" }}
-            <span class="muted"> · {{ kind === "workspace" ? "with database" : "without database" }}</span>
           </template>
           <span v-else class="muted">Nothing picked yet.</span>
         </p>

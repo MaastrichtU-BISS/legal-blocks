@@ -15,8 +15,7 @@ import { usePlatformDraft, type Point } from "../composables/usePlatformDraft";
 import { BLOCK_LOOK, blockLook } from "../composables/blockLook";
 import ThemeToggle from "@base/components/ThemeToggle.vue";
 import { exportPipeline } from "@base/api";
-import type { Kind, Link, Manifest, Registry } from "@legal-blocks/manifest";
-import { appliesIn as fieldAppliesIn } from "@legal-blocks/manifest";
+import type { Link, Manifest, Registry } from "@legal-blocks/manifest";
 import { fieldShown } from "@legal-blocks/manifest";
 
 const props = defineProps<{ registry: Registry; initialName?: string }>();
@@ -30,8 +29,6 @@ const {
   pipeline,
   selected,
   problem,
-  kind,
-  stored,
   steps,
   links,
   signInAt,
@@ -46,7 +43,6 @@ const {
   disconnect,
   insertBetween,
   adopt,
-  toggleStorage,
   startOver,
 } = usePlatformDraft(toRef(props, "registry"));
 
@@ -56,9 +52,9 @@ const status = ref("");
 const blueprint = ref(false);
 
 /** The blueprint's picks become the board, after asking if that replaces work. */
-function fromBlueprint(chosen: Manifest[], login: boolean, chosenKind: Kind, links: Link[], at: Map<string, Point>) {
+function fromBlueprint(chosen: Manifest[], login: boolean, links: Link[], at: Map<string, Point>) {
   if ((steps.value.length || pipeline.value.login) && !confirm("Replace what is on the board with this design?")) return;
-  adopt(chosen, login, chosenKind, links, at);
+  adopt(chosen, login, links, at);
   triedExport.value = false;
   blueprint.value = false;
 }
@@ -99,14 +95,11 @@ const modules = computed(() =>
 const selectedStep = computed(() => steps.value.find((s) => s.node.id === selected.value));
 
 /**
- * Settings the composer owns in this mode; the rest belong to runtime users.
- * Of those, only the ones the step's other choices have not ruled out — the
- * template picker only in guided mode, say.
+ * The step's settings, without the ones its other choices have ruled out —
+ * the template picker only in guided mode, say.
  */
 const settingsFields = computed(() => {
-  const all = (selectedStep.value?.manifest?.config ?? []).filter((f) =>
-    fieldAppliesIn(f, kind.value),
-  );
+  const all = selectedStep.value?.manifest?.config ?? [];
   const config = selectedStep.value?.node.config ?? {};
   return all.filter((f) => fieldShown(f, all, config));
 });
@@ -139,10 +132,6 @@ async function doExport() {
       <span class="platform-name">{{ pipeline.name || "Untitled platform" }}</span>
 
       <div class="row modes">
-        <span class="muted">{{ stored ? "With database" : "Without database" }}</span>
-        <button :class="{ primary: !stored }" @click="toggleStorage">
-          {{ stored ? "Remove database" : "Add database" }}
-        </button>
         <button @click="startOver">Start over</button>
       </div>
 
@@ -179,7 +168,6 @@ async function doExport() {
         :steps="steps"
         :links="links"
         :selected="selected"
-        :stored="stored"
         :login="!!pipeline.login"
         :sign-in-at="signInAt"
         :fits="fits"

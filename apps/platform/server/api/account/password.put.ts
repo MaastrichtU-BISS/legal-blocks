@@ -4,7 +4,7 @@ import { setPassword } from "@legal-blocks/db";
 export default defineEventHandler(async (event) => {
   const me = currentUser(event);
   const body = await readBody<{ password?: string }>(event);
-  setPassword(useAccountsDb(event), me.id, await hashPassword(readNewPassword(event, body.password)));
+  setPassword(useDb(), me.id, await hashPassword(readNewPassword(event, body.password)));
   setResponseStatus(event, 204);
   return null;
 });

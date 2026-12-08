@@ -12,9 +12,6 @@
     "style": "vue-fair-publisher/style.css"
   },
   "host": "PublishingAdapter",
-  "worksIn": [
-    "workspace"
-  ],
   "needsSignIn": true,
   "services": [
     "ml"

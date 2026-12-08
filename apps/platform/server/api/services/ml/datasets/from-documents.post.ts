@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
   if (!/^[a-z_]{1,40}$/.test(taskType)) throw fail(event, 400, "choose what the model should learn to do");
   requireDatasetEditor(event, id);
 
-  const db = requireDb(event);
+  const db = useDb();
   const rows = datasetRows(db, id);
   if (!rows.length) throw fail(event, 400, "these documents are empty");
   const name = String(body?.name ?? "").trim() || datasets(db).find((d) => d.id === id)!.name;

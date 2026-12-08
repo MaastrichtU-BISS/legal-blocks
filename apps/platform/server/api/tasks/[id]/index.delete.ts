@@ -4,6 +4,6 @@ import { removeTask } from "@legal-blocks/db";
 export default defineEventHandler((event) => {
   const id = idParam(event, "id");
   requireTaskEditor(event, id);
-  removeTask(requireDb(event), id);
+  removeTask(useDb(), id);
   return { removed: id };
 });

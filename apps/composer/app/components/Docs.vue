@@ -34,16 +34,16 @@ const emit = defineEmits<{ back: []; compose: [] }>();
       </section>
 
       <section class="doc">
-        <h2>Pipelines</h2>
-        <p>A pipeline runs start to finish and keeps nothing. Search → Explore.
-          Each step reads what the step before it produced. Work stays in the
-          browser for one session and leaves through a download.</p>
+        <h2>Searches</h2>
+        <p>Search → Explore. A search can find thousands of cases, so the
+          platform keeps the question, not the results. Each search is listed
+          under Searches; Visualize runs it again and shows what it finds now.</p>
       </section>
 
       <section class="doc">
-        <h2>Applications with persistent data</h2>
-        <p>Enable storage when people need to return to their work. Add document
-          import, annotation and agreement modules. When the application runs,
+        <h2>Shared work</h2>
+        <p>Every application has a database. Add document import, annotation
+          and agreement modules. When the application runs,
           upload documents, define labels, create tasks and assign annotators.
           Records are stored in a shared database and survive between visits.</p>
       </section>
@@ -52,11 +52,18 @@ const emit = defineEmits<{ back: []; compose: [] }>();
         <h2>Example applications</h2>
         <ul class="ports">
           <li><span class="port">Search documents → Explore documents</span> case-law search and citation graph</li>
-          <li><span class="port">Import documents → Annotate → Agreement metrics</span> one-session annotation</li>
-          <li><span class="port">Import + Annotate + Agreement metrics</span> shared, persistent annotation workflow</li>
+          <li><span class="port">Search documents → Get full text → Annotate</span> annotate judgments a search found</li>
+          <li><span class="port">Import + Annotate + Agreement metrics</span> shared annotation workflow</li>
         </ul>
-        <p>In a pipeline, arrange modules in data-flow order. With persistent data,
-          the modules are tools over shared records rather than a linear chain.</p>
+        <p>Links say where data goes. Annotation and agreement are tools over
+          shared records rather than a linear chain.</p>
+      </section>
+
+      <section class="doc">
+        <h2>Sign-in</h2>
+        <p>Without Sign-in, the export is a test platform: anyone can act as
+          anyone from a menu, and simulated people can be added for a demo. Add
+          Sign-in before hosting it for real people.</p>
       </section>
 
       <section class="doc">

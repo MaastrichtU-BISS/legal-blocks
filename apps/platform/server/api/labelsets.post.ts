@@ -4,7 +4,7 @@ import type { Label } from "@legal-blocks/db";
 
 export default defineEventHandler(async (event) => {
   const me = currentUser(event);
-  const db = requireDb(event);
+  const db = useDb();
   const body = await readBody<{ name?: string; desc?: string; labels?: Label[] }>(event);
   try {
     return { id: createLabelset(db, me.id, body.name ?? "", body.desc ?? "", body.labels ?? []) };

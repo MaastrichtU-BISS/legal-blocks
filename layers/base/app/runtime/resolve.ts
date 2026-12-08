@@ -1,29 +1,19 @@
-// Resolving a step's input from the step in front of it.
+// Resolving a block's input along the link the person drew.
 //
-// A pipeline is an ordered list and nobody can skip a step, so by the time
-// step x is on screen step x-1 has run and its output is what x reads. There
-// is no graph to search and no "run the pipeline" pass: a step asks for its
-// input, and the answer is the previous step's output, adapted if the types
-// differ but are compatible.
+// There is no "run the design" pass: a block asks for its input when it
+// mounts, and the answer is the output of the block linked to it, adapted if
+// the types differ but are compatible.
 
 import { adapt, canAdapt } from "../adapters";
-import type { Kind, Pipeline, Registry } from "@legal-blocks/manifest";
+import { linksOf, type Pipeline, type Registry } from "@legal-blocks/manifest";
 import { inputPort, configWithDefaults } from "../types";
 import { bindingFor, type BindingContext } from "./bindings";
 
 export interface ResolveEnv {
   pipeline: Pipeline;
   registry: Registry;
-  /** Where this platform's data lives. */
-  kind: Kind;
   annotator: number;
-  /**
-   * The task these steps are working on, when one is open.
-   *
-   * Set by the workspace, which is where a stored platform's tasks are chosen.
-   * A session platform has no task list and no id: its task is built from the
-   * pipeline's own settings, which is the whole difference between the two.
-   */
+  /** The task these blocks are working on, when one is open. */
   taskId?: number;
   /**
    * What a dataset about to be created should be called.
@@ -46,11 +36,6 @@ export interface ResolveEnv {
   /** Called when a module reports it has nothing left to do. */
   finished?: () => void;
   refresh(): void;
-  /**
-   * Told when a step has produced its output, so a pipeline can move on to the
-   * step that reads it without waiting to be clicked.
-   */
-  produced(nodeId: string): void;
 }
 
 /**
@@ -63,12 +48,12 @@ export async function produce(env: ResolveEnv, nodeId: string, portName: string)
   const manifest = env.registry.modules[node.module];
   if (!manifest) throw new Error(`unknown module "${node.module}"`);
 
-  return bindingFor(manifest.host, env.kind).output(contextFor(env, nodeId), portName);
+  return bindingFor(manifest.host).output(contextFor(env, nodeId), portName);
 }
 
 /**
- * Resolves the value arriving on `nodeId`'s input port: whatever the step
- * before it produces, converted if that port carries a different — but
+ * Resolves the value arriving on `nodeId`'s input port: whatever the block
+ * linked to it produces, converted if that port carries a different — but
  * adaptable — type.
  */
 async function resolveInput(
@@ -76,28 +61,20 @@ async function resolveInput(
   nodeId: string,
   portName: string,
 ): Promise<unknown> {
-  const index = env.pipeline.nodes.findIndex((n) => n.id === nodeId);
-  if (index < 0) throw new Error(`unknown node "${nodeId}"`);
+  const node = env.pipeline.nodes.find((n) => n.id === nodeId);
+  if (!node) throw new Error(`unknown node "${nodeId}"`);
+  const toType = inputPort(env.registry.modules[node.module]!, portName)?.type;
 
-  const previous = env.pipeline.nodes[index - 1];
-  if (!previous) {
-    throw new Error(`step "${nodeId}" is first, so there is nothing in front of it to read`);
+  for (const link of linksOf(env.pipeline, env.registry).filter((l) => l.to === nodeId)) {
+    const source = env.pipeline.nodes.find((n) => n.id === link.from);
+    const from = toType
+      ? env.registry.modules[source?.module ?? ""]?.outputs?.find((out) => canAdapt(out.type, toType))
+      : undefined;
+    if (source && from && toType) {
+      return adapt(from.type, toType, await produce(env, source.id, from.name));
+    }
   }
-
-  const toType = inputPort(env.registry.modules[env.pipeline.nodes[index]!.module], portName)?.type;
-  // The first output whose type this input can take. Validation has already
-  // established there is one, in the composer and again when the platform read
-  // its pipeline.json, so reaching the throw means a hand-edited file.
-  const from = toType
-    ? env.registry.modules[previous.module]?.outputs?.find((out) => canAdapt(out.type, toType))
-    : undefined;
-  if (!from || !toType) {
-    throw new Error(
-      `step "${previous.id}" produces nothing that step "${nodeId}" can read on "${portName}"`,
-    );
-  }
-
-  return adapt(from.type, toType, await produce(env, previous.id, from.name));
+  throw new Error(`nothing linked to "${nodeId}" produces what it reads on "${portName}"`);
 }
 
 /** The context handed to a binding for one node. */
@@ -106,8 +83,7 @@ export function contextFor(env: ResolveEnv, nodeId: string): BindingContext {
   const manifest = env.registry.modules[node.module];
   return {
     nodeId,
-    config: configWithDefaults(manifest, node, env.kind),
-    kind: env.kind,
+    config: configWithDefaults(manifest, node),
     annotator: env.annotator,
     taskId: env.taskId,
     datasetName: env.datasetName,
@@ -116,6 +92,5 @@ export function contextFor(env: ResolveEnv, nodeId: string): BindingContext {
     finished: env.finished,
     input: (portName) => resolveInput(env, nodeId, portName),
     refresh: env.refresh,
-    produced: () => env.produced(nodeId),
   };
 }

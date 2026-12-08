@@ -2,8 +2,8 @@
 // Project management: a simple hub for the platforms you are designing.
 //
 // Projects live in the browser for now (localStorage). Each one wraps a
-// platform draft; opening one loads it into the composer. When persistent
-// storage/auth lands, this becomes a server-backed list scoped to an account.
+// platform draft; opening one loads it into the composer. Accounts would make
+// this a server-backed list.
 
 import { onMounted, ref } from "vue";
 import ThemeToggle from "@base/components/ThemeToggle.vue";
@@ -12,7 +12,6 @@ import SquareLockMark from "./SquareLockMark.vue";
 interface Project {
   id: string;
   name: string;
-  kind: "pipeline" | "workspace";
   updatedAt: number;
 }
 
@@ -43,7 +42,7 @@ function save() {
 
 function create() {
   const name = newName.value.trim() || `Untitled ${projects.value.length + 1}`;
-  const p: Project = { id: `p${Date.now()}`, name, kind: "pipeline", updatedAt: Date.now() };
+  const p: Project = { id: `p${Date.now()}`, name, updatedAt: Date.now() };
   projects.value.unshift(p);
   save();
   newName.value = "";
@@ -151,7 +150,7 @@ onMounted(load);
             </template>
             <template v-else>
               <strong class="project-name" @dblclick="startEdit(p)">{{ p.name }}</strong>
-              <span class="project-meta">{{ p.kind === 'workspace' ? 'With database' : 'Without database' }}, {{ new Date(p.updatedAt).toLocaleDateString() }}</span>
+              <span class="project-meta">{{ new Date(p.updatedAt).toLocaleDateString() }}</span>
             </template>
           </div>
           <div class="project-actions">

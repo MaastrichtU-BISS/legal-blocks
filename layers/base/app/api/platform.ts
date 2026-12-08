@@ -1,7 +1,7 @@
 // What this platform is: its module catalogue and the pipeline it runs.
 
 import type { Pipeline, Registry } from "@legal-blocks/manifest";
-import { json } from "./http";
+import { json, post } from "./http";
 
 export async function getRegistry(): Promise<Registry> {
   return json(await fetch("/api/registry"), "loading module registry");
@@ -31,4 +31,17 @@ export async function signedInId(): Promise<number | undefined> {
     "checking who is signed in",
   );
   return state.user?.id;
+}
+
+/** Adds a made-up person to act as. Test mode only: a platform without sign-in. */
+export function addPerson(name: string): Promise<User> {
+  return post("/api/users", { name }, "adding a person");
+}
+
+/**
+ * Who this page acts as, in test mode. A cookie rather than a header, so
+ * every request a module makes carries it without knowing about it.
+ */
+export function actAs(id: number): void {
+  document.cookie = `lb-acting-as=${id}; path=/; SameSite=Strict`;
 }

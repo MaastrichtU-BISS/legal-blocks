@@ -1,51 +1,30 @@
 // The three modules that deal in documents: bringing them in, finding them
 // elsewhere, and drawing them.
 //
-// Together because they share the session stores below. In a pipeline nothing
-// is written down, so "what this step produced" has to be held somewhere for
-// the next step to read — these maps are that somewhere, and they are the only
-// state the runtime keeps.
+// Together because they share the search results below: a search's results
+// are never stored (Port.keep), so they are held on the page for the blocks it
+// feeds, and that is the only state the runtime keeps.
 
 import { reactive, ref } from "vue";
-import { createDataset, importFormats, parseDocument, searchDocuments, searchLaws } from "../../api";
+import { createDataset, importFormats, keepRequest, parseDocument, searchDocuments, searchLaws } from "../../api";
 import { csvReader, expandTables, type ImportedDocument } from "../../sources/table-import";
-import type { BindingContext, CorpusValue, KindBindings, ResultNode } from "./types";
+import type { Binding, BindingContext, CorpusValue, ResultNode } from "./types";
 import { resultsOf } from "./values";
+import { keptQuery, queryForNow } from "./searchQuery";
 
 // --- bringing documents in ---------------------------------------------------
 
-/** Uploaded documents held for the session, when nothing is being stored. */
-const sessionUploads = new Map<string, { name: string; full_text: string }[]>();
-
-export const DocumentImport: KindBindings = {
-  workspace: {
-    async props(ctx) {
-      return importProps(async (documents) => {
-        await createDataset(
-          ctx.datasetName ?? String(ctx.config.dataset_name ?? "Documents"),
-          documents,
-        );
-        ctx.refresh();
-      });
-    },
-    async output(): Promise<CorpusValue> {
-      // In a platform that stores its work, uploading makes a dataset that
-      // tasks are created against — the documents do not travel to one fixed
-      // next step.
-      return { kind: "documents", documents: [] };
-    },
+export const DocumentImport: Binding = {
+  async props(ctx) {
+    return importProps(async (documents) => {
+      await createDataset(ctx.datasetName ?? "Documents", documents);
+      ctx.refresh();
+    });
   },
-
-  pipeline: {
-    async props(ctx) {
-      return importProps(async (documents) => {
-        sessionUploads.set(ctx.nodeId, documents);
-        ctx.produced();
-      });
-    },
-    async output(ctx): Promise<CorpusValue> {
-      return { kind: "documents", documents: sessionUploads.get(ctx.nodeId) ?? [] };
-    },
+  async output(): Promise<CorpusValue> {
+    // Uploading makes a dataset that tasks are created against; the documents
+    // do not travel to one fixed next block.
+    return { kind: "documents", documents: [] };
   },
 };
 
@@ -98,70 +77,80 @@ function describeFormats(extensions: string[]): string {
 // --- finding documents elsewhere ---------------------------------------------
 
 /**
- * Search results held for the session, in both kinds: a stored platform keeps
- * results only once somebody saves them as documents.
+ * Search results held on the page. They are stored only if somebody saves
+ * them as documents, through Get full text.
  *
  * Reactive, so a step reading them (Get full text) follows each new search
  * without being remounted.
  */
-const sessionResults = reactive(new Map<string, { nodes: ResultNode[]; edges: unknown[] }>());
+const pageResults = reactive(new Map<string, { nodes: ResultNode[]; edges: unknown[] }>());
 const lastSearch = ref<string | null>(null);
+/** Counts searches finished on this page, for views that redraw after each. */
+export const searchesRun = ref(0);
 
 /** What the most recent search on this page found, for a step beside it. */
 export function latestSearchResults(): ResultNode[] {
-  return lastSearch.value ? (sessionResults.get(lastSearch.value)?.nodes ?? []) : [];
+  return lastSearch.value ? (pageResults.get(lastSearch.value)?.nodes ?? []) : [];
 }
 
 /**
  * vue-legal-query-builder. Search answers with a citation network and stops
- * there, in both modes. It does not write documents anywhere and does not
- * reduce a case to its text: turning results into something annotatable means
- * fetching each judgment, which is the preprocessing module's job.
+ * there. It does not write documents anywhere and does not reduce a case to
+ * its text: turning results into something annotatable means fetching each
+ * judgment, which is Get full text's job.
+ *
+ * The search is kept as what was asked (Port.keep), and the results go
+ * straight to the blocks after it.
  */
-export const DocumentSearch: KindBindings = {
-  workspace: {
-    async props(ctx) {
-      return searchProps(ctx, async (result) => {
-        sessionResults.set(ctx.nodeId, result);
-        lastSearch.value = ctx.nodeId;
-      });
-    },
-    async output(ctx): Promise<CorpusValue> {
-      return resultValue(ctx.nodeId);
-    },
+export const DocumentSearch: Binding = {
+  async props(ctx) {
+    return searchProps(ctx, async (result, query) => {
+      pageResults.set(ctx.nodeId, result);
+      lastSearch.value = ctx.nodeId;
+      searchesRun.value++;
+      await keepRequest(ctx.nodeId, keptQuery(query), result.nodes.length);
+    });
   },
-
-  pipeline: {
-    async props(ctx) {
-      return searchProps(ctx, async (result) => {
-        sessionResults.set(ctx.nodeId, result);
-        lastSearch.value = ctx.nodeId;
-        ctx.produced();
-      });
-    },
-    async output(ctx): Promise<CorpusValue> {
-      return resultValue(ctx.nodeId);
-    },
+  async output(ctx): Promise<CorpusValue> {
+    return resultValue(ctx.nodeId);
   },
 };
 
+/**
+ * Runs a kept search again, so the blocks after it read what it finds now.
+ * Returns how many it found.
+ */
+export async function rerunSearch(nodeId: string, query: unknown): Promise<number> {
+  const result = await searchDocuments(queryForNow(query));
+  const nodes = (result.nodes ?? []) as ResultNode[];
+  pageResults.set(nodeId, { nodes, edges: (result.edges ?? []) as unknown[] });
+  lastSearch.value = nodeId;
+  searchesRun.value++;
+  return nodes.length;
+}
+
+/** Whether this search step has results on this page yet. */
+export function hasResults(nodeId: string): boolean {
+  return pageResults.has(nodeId);
+}
+
 /** What this search step has found so far, empty before the first search. */
 function resultValue(nodeId: string): CorpusValue {
-  const result = sessionResults.get(nodeId);
+  const result = pageResults.get(nodeId);
   return { kind: "results", nodes: result?.nodes ?? [], edges: result?.edges ?? [] };
 }
 
 /**
- * The query builder's props, differing only in what happens to the results.
+ * The query builder's props.
  *
- * The form builds queries and never sends one — both of these hand the work to
- * this platform's own legal-docs service, which holds the access token and
+ * The form builds queries and never sends one — this hands the work to the
+ * platform's own legal-docs service, which holds the access token and
  * calls the API itself. Nothing on this page has a credential, and nothing on
  * it can choose an endpoint: it asks for a search, not for a URL.
  */
 async function searchProps(
   ctx: BindingContext,
-  keep: (result: { nodes: ResultNode[]; edges: unknown[] }) => Promise<void>,
+  keep: (result: { nodes: ResultNode[]; edges: unknown[] }, query: unknown) => Promise<void>,
 ): Promise<Record<string, unknown>> {
   return {
     title: ctx.config.title ?? "Find documents",
@@ -177,10 +166,13 @@ async function searchProps(
 
     onSubmit: async (query: unknown) => {
       const result = await searchDocuments(query);
-      await keep({
-        nodes: (result.nodes ?? []) as ResultNode[],
-        edges: (result.edges ?? []) as unknown[],
-      });
+      await keep(
+        {
+          nodes: (result.nodes ?? []) as ResultNode[],
+          edges: (result.edges ?? []) as unknown[],
+        },
+        query,
+      );
       ctx.refresh();
       return result;
     },
@@ -214,27 +206,16 @@ function parseGuidedStructure(value: unknown): unknown {
 // --- drawing them ------------------------------------------------------------
 
 /**
- * vue-legal-docs-visualizer. A pure view: it renders what it is given, so it
- * works identically either way. Its manifest declares no output, so a design
- * ends there; output() is kept only because every binding has one.
+ * vue-legal-docs-visualizer. A pure view: it renders what the block linked to
+ * it found. Its manifest declares no output, so a design ends there; output()
+ * is kept only because every binding has one.
  */
-export const DocumentPassthrough: KindBindings = {
-  workspace: {
-    async props(ctx) {
-      return visualiserProps((await ctx.input("documents")) as CorpusValue);
-    },
-    async output(ctx): Promise<CorpusValue> {
-      return (await ctx.input("documents")) as CorpusValue;
-    },
+export const DocumentPassthrough: Binding = {
+  async props(ctx) {
+    return visualiserProps((await ctx.input("documents")) as CorpusValue);
   },
-
-  pipeline: {
-    async props(ctx) {
-      return visualiserProps((await ctx.input("documents")) as CorpusValue);
-    },
-    async output(ctx): Promise<CorpusValue> {
-      return (await ctx.input("documents")) as CorpusValue;
-    },
+  async output(ctx): Promise<CorpusValue> {
+    return (await ctx.input("documents")) as CorpusValue;
   },
 };
 

@@ -2,16 +2,11 @@
 // pipeline.json plus the platform image is the entire exported product, which
 // is why nothing here is specific to any one module.
 //
-// In the exported file the order is the wiring: a pipeline runs its steps
-// front to back, so step 2 reads what step 1 produced. While it is being
-// designed, though, blocks sit where they were dropped and the person draws
-// the connections, so a design also carries `links` and each node a
-// `position`. Export turns the links into the order and leaves both out (see
-// links.ts). A design without `links` is read the old way, by its order.
+// The person draws the connections, so a design carries `links`, and each
+// node a `position` on the board. Export keeps the links and drops the
+// positions (see links.ts).
 
-import type { Kind } from "./kinds.js";
-import type { Manifest, Port, Registry } from "./manifest.js";
-import { canConnect, supportsKind } from "./manifest.js";
+import type { Manifest, Registry } from "./manifest.js";
 
 /**
  * One instance of a module in a pipeline. Two annotate steps in the same
@@ -37,31 +32,17 @@ export interface Pipeline {
   version: number;
   name: string;
   /**
-   * What this is: a pipeline that runs start to finish and keeps nothing, or a
-   * workspace people come back to. A property of the export rather than of any
-   * module — the same annotation component is a step in a one-off pass over
-   * search results or a durable multi-annotator task, depending only on which
-   * source the platform builds for it.
-   *
-   * Absent means workspace, so a file written before this field existed keeps
-   * the behaviour it had.
+   * Files written when a platform could keep nothing say "pipeline" or
+   * "workspace" here. Every platform has a database now, so it is read only
+   * to catch a typo.
    */
-  kind?: Kind;
-  /**
-   * Whether people have to sign in with an email and password. Separate from
-   * kind: a pipeline that keeps no work can still be one only some people may
-   * use, and then it keeps its accounts and nothing else.
-   */
+  kind?: "pipeline" | "workspace";
+  /** Whether people have to sign in with an email and password. */
   login?: boolean;
-  /** The steps, in the order they run. */
+  /** The blocks. */
   nodes: Node[];
-  /** The connections drawn in the composer. Design only; not exported. */
+  /** The connections drawn in the composer: which block feeds which. */
   links?: Link[];
-}
-
-/** What this is, defaulting to a workspace. */
-export function exportKind(p: Pipeline): Kind {
-  return p.kind ?? "workspace";
 }
 
 /** Whether this platform asks people to sign in. Absent means it does not. */
@@ -126,93 +107,38 @@ function migrate(p: Pipeline): Pipeline {
 }
 
 /**
- * Checks that every node names a known module, and that in a pipeline each
- * step's required inputs are satisfied by the step in front of it.
- *
- * This is the same check the composer applies when deciding what may be added
- * next, so an exported pipeline cannot be one the composer would have refused
- * to build.
+ * Checks that every node names a known module and has a usable id. Whether the
+ * blocks join up is chainProblems' question, asked by the composer at export.
  */
 function validatePipeline(p: Pipeline, reg: Registry): void {
   if (!p || !Array.isArray(p.nodes) || p.nodes.length === 0) {
     throw new Error("pipeline has no nodes");
   }
 
-  const kind = exportKind(p);
-  if (kind !== "pipeline" && kind !== "workspace") {
-    throw new Error(`unknown kind "${kind}" — expected pipeline or workspace`);
+  // Either word opens the same platform; anything else is a typo.
+  if (p.kind !== undefined && p.kind !== "pipeline" && p.kind !== "workspace") {
+    throw new Error(`unknown kind "${p.kind}" — expected pipeline or workspace`);
   }
   if (p.login !== undefined && typeof p.login !== "boolean") {
     throw new Error(`login must be true or false, not ${JSON.stringify(p.login)}`);
   }
 
-  const byId = new Map<string, Node>();
+  const ids = new Set<string>();
   for (const n of p.nodes) {
     if (!ID_PATTERN.test(n.id ?? "")) {
       throw new Error(`node id "${n.id}" must be alphanumeric, dash or underscore`);
     }
-    if (byId.has(n.id)) {
+    if (ids.has(n.id)) {
       throw new Error(`duplicate node id "${n.id}"`);
     }
-    const m = reg.modules[n.module];
-    if (!m) {
+    if (!reg.modules[n.module]) {
       throw new Error(`node "${n.id}" references unknown module "${n.module}"`);
     }
-    // A module that needs stored resources has no meaning in a pipeline, and
-    // vice versa. Catching it here means an export cannot promise a screen
-    // that will not function.
-    if (!supportsKind(m, kind)) {
-      throw new Error(`module "${n.module}" does not belong in a ${kind}`);
-    }
-    byId.set(n.id, n);
-  }
-
-  // Required inputs are only required in a pipeline.
-  //
-  // That is where the order is how data reaches a step: a search feeds a
-  // viewer, an upload feeds an annotator, and a first step that needs input
-  // has nothing to work on. In a workspace none of that is true. Documents
-  // become datasets, a task names the dataset and labelset it uses, and the
-  // annotate tool is opened against a task somebody chose — so the corpus
-  // arrives from the workspace, not from the step before.
-  if (kind === "pipeline") {
-    p.nodes.forEach((n, i) => {
-      for (const input of reg.modules[n.module]?.inputs ?? []) {
-        if (!input.required) continue;
-
-        const previous = p.nodes[i - 1];
-        if (!previous) {
-          throw new Error(
-            `step "${n.id}" needs ${input.type} to work on, but it is the first step — ` +
-              `put a step that produces ${input.type} in front of it`,
-          );
-        }
-        const supplied = supplies(reg, previous, input);
-        if (!supplied) {
-          const produced = reg.modules[previous.module]?.outputs?.[0]?.type;
-          throw new Error(
-            `step "${n.id}" needs ${input.type}, but the step before it ("${previous.id}") ` +
-              `produces ${produced ?? "nothing"}: ${whyNot(produced ?? "", input.type)}`,
-          );
-        }
-      }
-    });
+    ids.add(n.id);
   }
 }
 
-/**
- * The port on `previous` that feeds `input`, if any.
- *
- * The first compatible output wins. A module with several outputs whose types
- * a downstream step could take either of is not something the registry has,
- * and picking the first keeps the rule sayable: a step reads what the step
- * before it produces.
- */
-function supplies(reg: Registry, previous: Node, input: Port): Port | undefined {
-  return reg.modules[previous.module]?.outputs?.find((out) => canConnect(reg, out.type, input.type));
-}
-
-/** Node ids in the order they run, which is the order they are written in. */
+/** Node ids in the order they are written in. */
 export function order(p: Pipeline): string[] {
   return p.nodes.map((n) => n.id);
 }
@@ -233,24 +159,6 @@ export function serviceIds(p: Pipeline, reg: Registry): string[] {
     }
   }
   return out;
-}
-
-/**
- * Explains a refused connection.
- *
- * The generic answer is true but unhelpful — someone wiring a search into an
- * annotation step has a reasonable idea and is missing a piece, and saying
- * which piece is the difference between a dead end and a next step.
- */
-function whyNot(from: string, to: string): string {
-  if (from === "document-set@1" && to === "corpus@1") {
-    return (
-      "search results are cases, not documents to work on. Getting their text " +
-      "means fetching each judgment, which is a preprocessing step rather than " +
-      "something that can happen on this connection"
-    );
-  }
-  return "no adapter declared";
 }
 
 /** The manifest for a node, or undefined if the registry does not have it. */

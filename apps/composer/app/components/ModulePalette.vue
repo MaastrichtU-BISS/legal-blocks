@@ -134,7 +134,7 @@ function ports(m: Manifest): string {
               wide
             >
               <span v-if="m.storage || onBoard(m)" class="tags">
-                <span v-if="m.storage" class="db-badge" title="Stores data in the database when persistent storage is on">
+                <span v-if="m.storage" class="db-badge" title="Keeps its work in the platform's database">
                   <ModuleIcon name="database" :size="12" /> DB
                 </span>
                 <span v-if="onBoard(m)" class="placed-note">On the board</span>

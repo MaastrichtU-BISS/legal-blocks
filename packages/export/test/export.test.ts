@@ -175,23 +175,26 @@ describe("what an export contains", () => {
     expect(build(workspace)["docker-compose.yml"]).not.toContain("credentials.json");
   });
 
-  it("tells the reader where work goes, and it differs by kind", () => {
+  it("tells the reader where work goes", () => {
     const readme = build(workspace)["README.txt"] ?? "";
     expect(readme).toContain("saved as you go");
     // The destructive one has to be named, because "down" and "down -v" are
     // one keystroke apart and only one of them keeps the work.
     expect(readme).toContain("docker compose down -v");
     expect(readme).toContain("docker compose cp platform:/app/data");
+    expect(readme).toContain("TEST MODE: NOT READY FOR REAL USERS");
     // And it must not still promise a folder the export no longer has.
     expect(readme).not.toContain('"data" folder');
 
-    expect(build(searching)["README.txt"]).toContain("does not save anything");
+    // A design saved without a database gets one now, and says so.
+    expect(build(searching)["README.txt"]).toContain("saved as you go");
   });
 
   it("explains signing in only when the platform asks for it", () => {
     expect(build(workspace)["README.txt"]).not.toContain("SIGNING IN");
     const withLogin = workspace.replace('"kind":"workspace"', '"kind":"workspace","login":true');
     expect(build(withLogin)["README.txt"]).toContain("owns the platform");
+    expect(build(withLogin)["README.txt"]).not.toContain("TEST MODE");
   });
 
   it("lists the steps in the order they run", () => {

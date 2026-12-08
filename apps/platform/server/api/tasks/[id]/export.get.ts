@@ -11,7 +11,7 @@ export default defineEventHandler((event) => {
   requireTaskEditor(event, idParam(event, "id"));
   const id = idParam(event, "id");
   try {
-    return taskExport(requireDb(event), id);
+    return taskExport(useDb(), id);
   } catch (e) {
     if (e instanceof NotFoundError) throw fail(event, 404, `no task ${id}`);
     throw e;

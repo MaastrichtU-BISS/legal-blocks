@@ -8,5 +8,5 @@ import { taskProgress } from "@legal-blocks/db";
 
 export default defineEventHandler((event) => {
   requireTaskEditor(event, idParam(event, "id"));
-  return taskProgress(requireDb(event), idParam(event, "id"));
+  return taskProgress(useDb(), idParam(event, "id"));
 });

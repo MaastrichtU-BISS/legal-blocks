@@ -5,7 +5,7 @@ export default defineEventHandler((event) => {
   const id = idParam(event, "id");
   requireLabelsetEditor(event, id);
   try {
-    removeLabelset(requireDb(event), id);
+    removeLabelset(useDb(), id);
   } catch (e) {
     throw fail(event, 409, e instanceof Error ? e.message : String(e));
   }

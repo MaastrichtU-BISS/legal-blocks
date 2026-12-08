@@ -14,6 +14,7 @@
 import Database from "better-sqlite3";
 import type { Database as Handle } from "better-sqlite3";
 import { SCHEMA } from "./schema.js";
+import { REQUESTS_TABLE } from "./resources/requests.js";
 
 /** Thrown when a requested row does not exist. */
 export class NotFoundError extends Error {
@@ -28,9 +29,8 @@ export class NotFoundError extends Error {
  *
  * The schema is applied with CREATE TABLE statements that assume an empty
  * database, so it runs only when there are no tables yet. There is no
- * migration machinery: at proof-of-concept stage a schema change means
- * deleting the file, and pretending otherwise would be machinery nobody has
- * needed yet.
+ * migration machinery: a table added later is created "if not exists" on every
+ * open, which is all an additive change needs.
  */
 export function open(path: string): Handle {
   const db = new Database(path);
@@ -51,8 +51,9 @@ function applySchema(db: Handle): void {
   const existing = db
     .prepare(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'users'`)
     .get() as { n: number };
-  if (existing.n > 0) return;
-  db.exec(SCHEMA);
+  if (existing.n === 0) db.exec(SCHEMA);
+  // Tables added since, written to be safe on a database that has them.
+  db.exec(REQUESTS_TABLE);
 }
 
 /**

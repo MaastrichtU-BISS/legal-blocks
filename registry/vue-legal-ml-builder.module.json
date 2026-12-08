@@ -12,9 +12,6 @@
     "style": "vue-legal-ml-builder/style.css"
   },
   "host": "MLAdapter",
-  "worksIn": [
-    "workspace"
-  ],
   "services": [
     "ml"
   ],
@@ -31,6 +28,5 @@
       "type": "ml-artefacts@1"
     }
   ],
-  "config": [],
   "storage": true
 }

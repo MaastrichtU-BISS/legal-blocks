@@ -6,7 +6,7 @@ import { anyoneCanSignIn, setPassword, setRole, user, usersByEmail } from "@lega
  * account with that address makes it theirs.
  */
 export default defineEventHandler(async (event) => {
-  const db = useAccountsDb(event);
+  const db = useDb();
   const body = await readBody<{ email?: string; password?: string }>(event);
   const password = readNewPassword(event, body.password);
   const first = !anyoneCanSignIn(db);

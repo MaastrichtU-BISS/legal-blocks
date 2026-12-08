@@ -6,7 +6,7 @@ import { taskDocuments } from "@legal-blocks/db";
  */
 export default defineEventHandler((event) => {
   requireTaskEditor(event, idParam(event, "id"));
-  return taskDocuments(requireDb(event), idParam(event, "id")).map((d) => ({
+  return taskDocuments(useDb(), idParam(event, "id")).map((d) => ({
     value: d.name,
     label: d.name,
   }));

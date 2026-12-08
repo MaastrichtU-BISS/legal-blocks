@@ -1,7 +1,7 @@
 ---
 title: "Legal Blocks — the short version"
 subtitle: "What it is, how to create an application, and how modules fit together"
-date: "Last updated: 23 October 2026"
+date: "Last updated: 8 December 2026"
 ---
 
 # What Legal Blocks is
@@ -13,14 +13,13 @@ modules fit together, then exports a Docker Compose package that runs the
 application.
 
 The platform is the runtime; the application is the design you create for it.
-An application can either run as a one-session pipeline or keep its data in the
-platform database for people to return to. “Application” is the user-facing term
-for both. The code and exported JSON still use `kind: "workspace"` for the
-persistent-data mode; this is an implementation name, not a separate product.
+Every application has a database, so there is no storage question to answer
+while designing one. What a block keeps is up to the block: annotation work is
+stored, while a search keeps only the question it asked (see below).
 
 ## Two application workflows
 
-### Case-law explorer — a pipeline
+### Case-law explorer
 
 ```text
 Search documents  →  Explore documents
@@ -30,10 +29,12 @@ Create a project in the composer, open it, and add **Search documents** followed
 by **Explore documents**. The composer connects compatible ports automatically:
 search produces `document-set@1`, which the explorer accepts. Configure the Case
 Law Explorer token in the search module, export, and run the generated package.
-This is a short-lived workflow: results are available during the session and
-are not stored by the platform.
+A search can find thousands of cases, so the platform stores the question,
+not the results. Each search appears in a **Searches** list; **Visualize** runs
+it again and hands what it finds now to the explorer, so a search saved last
+month picks up cases published since.
 
-### Shared annotation application — persistent data
+### Shared annotation application
 
 ```text
 Import documents     Annotate     Agreement metrics
@@ -41,13 +42,20 @@ Import documents     Annotate     Agreement metrics
            shared platform database
 ```
 
-Create an application that keeps data, then add **Import documents**,
-**Annotate**, and **Agreement metrics**. In this mode the modules are available
-tools over shared records rather than a linear chain. When the application is
+Add **Import documents**, **Annotate**, and **Agreement metrics**. Here the
+modules are tools over shared records rather than a linear chain. When the application is
 running, upload documents, create a labelset, make a task from the documents and
 labelset, assign annotators, and review progress and agreement. Data survives
-between visits. Sign-in can be enabled; the current export is intended for
-localhost and is not a public HTTPS deployment.
+between visits. The current export is intended for localhost and is not a
+public HTTPS deployment.
+
+### Sign-in, or a test platform
+
+An application without **Sign-in** is a test platform. Nobody signs in; an
+**Acting as** menu at the top lets anyone act as anyone, and **Add a person**
+creates simulated people, enough to show a class how assigning and annotating
+works. A banner says it is not ready for real users. Before hosting it for
+real people, add Sign-in in the composer.
 
 ## Create and run an application
 
@@ -60,13 +68,10 @@ localhost and is not a public HTTPS deployment.
 
 2. Open <http://localhost:7788>, create a project, and open it in the composer.
 3. Press **Build from blueprint** to click a path through the graph of every
-   connection blocks can make (the picks decide whether it needs a database),
-   or drag blocks from the catalogue onto the board, wherever you like, and
+   connection blocks can make, or drag blocks from the catalogue onto the board, wherever you like, and
    connect them by clicking an output dot, then an input dot. Compatible inputs
    light up while connecting; a link that does not fit offers the adapter that
-   would fix it, and exporting lists anything that does not join up. For an
-   application with persistent data, add the database and drop in the tools
-   the people using it need.
+   would fix it, and exporting lists anything that does not join up.
 4. Configure module settings and credentials. Secret fields are kept out of the
    application definition and placed in `credentials.json` in the export.
 5. Export and unzip the package, then run:

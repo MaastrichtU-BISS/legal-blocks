@@ -8,8 +8,5 @@
  * six lines.
  */
 export default defineEventHandler((event) => {
-  const reason = useDb()
-    ? `no such endpoint: ${event.path}`
-    : `this platform stores nothing, so ${event.path} does not exist here`;
-  throw fail(event, useDb() ? 404 : 501, reason);
+  throw fail(event, 404, `no such endpoint: ${event.path}`);
 });

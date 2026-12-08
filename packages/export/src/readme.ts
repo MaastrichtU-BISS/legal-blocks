@@ -1,26 +1,11 @@
 // The only part of an export written for somebody who has never used a
 // terminal. Everything else in the zip is for a machine.
 
-import { exportKind, order, requiresLogin, type Pipeline } from "@legal-blocks/manifest";
+import { order, requiresLogin, type Pipeline } from "@legal-blocks/manifest";
 import { DEFAULT_PORT, type ExportOptions } from "./options.js";
 
-/**
- * Tells the recipient where their work lives, which differs completely between
- * the two kinds of export and is the thing they most need to know before they
- * start typing into one.
- */
-function storageSection(pipeline: Pipeline): string {
-  if (exportKind(pipeline) === "pipeline") {
-    return `YOUR WORK
-
-  This platform does not save anything outside your browser. Work stays in the
-  browser you did it in: it survives reloading the page and restarting the
-  platform, but it is lost if you clear your browsing data, and it is not
-  visible in another browser or to anyone else.
-
-  Use the download step to save your results before you finish.
-`;
-  }
+/** Tells the recipient where their work lives, before they start typing into it. */
+function storageSection(): string {
   return `YOUR WORK
 
   Everything you do is saved as you go, inside the platform's own storage, so
@@ -52,6 +37,20 @@ function signInSection(port: number): string {
 
   Accounts are kept in the platform's own storage, so  docker compose down -v
   deletes them along with everything else.
+
+`;
+}
+
+/** Without sign-in the platform is for trying out, and says so. */
+function testModeSection(): string {
+  return `TEST MODE: NOT READY FOR REAL USERS
+
+  Nobody signs in to this platform. Anyone who can open it can act as anyone,
+  chosen from the "Acting as" list at the top, which is useful for trying it out
+  or showing a class how work moves between people, and nothing more.
+
+  It only listens on this computer. Before you host it for other people, open
+  the design in the composer again, add the Sign-in block, and export it anew.
 
 `;
 }
@@ -147,5 +146,5 @@ IF SOMETHING GOES WRONG
       Check the terminal for a line mentioning pipeline.json. That file has to
       stay in this folder next to docker-compose.yml.
 
-${storageSection(opts.pipeline)}${requiresLogin(opts.pipeline) ? "\n" + signInSection(port) : ""}${hasCredentials ? "\n" + credentialsSection() : ""}`;
+${storageSection()}${"\n" + (requiresLogin(opts.pipeline) ? signInSection(port) : testModeSection())}${hasCredentials ? "\n" + credentialsSection() : ""}`;
 }
