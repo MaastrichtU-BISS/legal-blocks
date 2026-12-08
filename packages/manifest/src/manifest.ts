@@ -225,9 +225,8 @@ export interface Manifest {
   icon?: string;
 
   /**
-   * Whether this module stores data in the platform's database when persistent
-   * storage is on. Absent (or false) means it runs in memory and keeps nothing.
-   * Only meaningful when the platform has persistent storage enabled.
+   * Whether this module keeps its work in the platform's database. Absent (or
+   * false) means it keeps nothing of its own.
    */
   storage?: boolean;
 

@@ -88,9 +88,9 @@ const emit = defineEmits<{ start: []; docs: [] }>();
             <span class="step-num">2</span>
             <div>
               <strong>Snap them together</strong>
-              <p>Connect compatible blocks in a pipeline, or add persistent
-                storage for a shared application. The app checks that the modules
-                fit, so you can’t build something that won’t run.</p>
+              <p>Connect compatible blocks, and add Sign-in when real people will
+                use it. The app checks that the modules fit, so you can’t build
+                something that won’t run.</p>
             </div>
           </li>
           <li>
