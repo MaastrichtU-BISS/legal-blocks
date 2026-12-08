@@ -12,7 +12,7 @@
 //
 // Adapters (blocks that only convert one kind of data into another) are
 // listed apart. Above the list, and not scrolling with it: Build from
-// blueprint, the quickest way in, and a search over names and descriptions.
+// blueprint, the quickest way in, and a search over names, ids and descriptions.
 
 import { computed, ref } from "vue";
 import ModuleIcon from "./ModuleIcon.vue";
@@ -41,7 +41,7 @@ const signIn: Step = {
 const stepOf = (m: Manifest): Step => ({ node: { id: m.id, module: m.id, label: m.name }, manifest: m });
 
 const query = ref("");
-const shown = (m: Manifest) => matchesSearch(query.value, m.name, m.description);
+const shown = (m: Manifest) => matchesSearch(query.value, m.name, m.id, m.description);
 const showSignIn = computed(() => matchesSearch(query.value, "Sign-in", SIGN_IN_TEXT));
 
 const groups = computed(() => [
