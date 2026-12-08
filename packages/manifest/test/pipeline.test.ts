@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import type { Registry } from "../src/index.js";
-import { adaptersBetween, chainOrder, chainProblems, exportKind, forExport, notReady, order, parsePipeline, requiresLogin, serviceIds } from "../src/index.js";
+import { adaptersBetween, chainProblems, forExport, notReady, order, parsePipeline, requiresLogin, serviceIds } from "../src/index.js";
 import { loadRegistry } from "../src/registry-fs.js";
 
 const REGISTRY_DIR = fileURLToPath(new URL("../../../registry", import.meta.url));
@@ -41,29 +41,21 @@ describe("a valid pipeline", () => {
     expect(serviceIds(p, reg).join(",")).toBe("docs-import,lawnotation-iaa");
   });
 
-  // A file written before the kind field existed must keep behaving as it did.
-  it("defaults to a workspace when no kind is given", () => {
-    expect(exportKind(parsePipeline(flagship, reg))).toBe("workspace");
-  });
-
   it("asks nobody to sign in unless login is set", () => {
     expect(requiresLogin(parsePipeline(flagship, reg))).toBe(false);
     const p = parsePipeline({ ...JSON.parse(explorer), login: true }, reg);
     expect(requiresLogin(p)).toBe(true);
   });
 
-  // There is always a database now. A design saved without one opens with
-  // one, and its search still runs on the server, where the token lives.
-  it("opens a design saved without a database as one with", () => {
+  // Written when a platform could keep nothing; it opens like any other.
+  it("reads a design saved as a pipeline", () => {
     const p = parsePipeline(explorer, reg);
-    expect(exportKind(p)).toBe("workspace");
     expect(serviceIds(p, reg)).toEqual(["legal-docs"]);
   });
 
-  // In a workspace the annotate tool's documents come from the task somebody
-  // opened, not from the tool listed before it. Nothing flows between them, so
-  // an order that would be nonsense in a pipeline is fine here.
-  it("accepts a workspace whose tools could not feed each other", () => {
+  // The annotate tool's documents come from the task somebody opened, not
+  // from the tool listed before it, so the order blocks are written in is free.
+  it("accepts blocks written in any order", () => {
     expect(() =>
       parsePipeline(
         `{"kind":"workspace","nodes":[
@@ -215,17 +207,16 @@ describe("a board arranged freely, checked at export", () => {
     links: links.map(([a, b]) => ({ from: `n${a}`, to: `n${b}` })),
   });
 
-  it("is ready when the links form one line, whatever order the blocks were placed in", () => {
+  it("is ready when every link fits, whatever order the blocks were placed in", () => {
     const p = board("pipeline", ["legal-annotation-kit", "vue-legal-docs-import", "vue-iaa-metrics"], [[1, 0], [0, 2]]);
     expect(chainProblems(p, reg)).toEqual([]);
-    expect(chainOrder(p, reg)!.map((n) => n.module)).toEqual(["vue-legal-docs-import", "legal-annotation-kit", "vue-iaa-metrics"]);
   });
 
-  it("exports the blocks and their arrows, without positions, always with a database", () => {
+  it("exports the blocks and their arrows, without positions or the old kind", () => {
     const out = forExport(board("pipeline", ["legal-annotation-kit", "vue-legal-docs-import"], [[1, 0]]), reg);
     expect(out.nodes).toEqual([{ id: "n0", module: "legal-annotation-kit" }, { id: "n1", module: "vue-legal-docs-import" }]);
     expect(out.links).toEqual([{ from: "n1", to: "n0" }]);
-    expect(out.kind).toBe("workspace");
+    expect(out.kind).toBeUndefined();
     expect(() => parsePipeline(out, reg)).not.toThrow();
   });
 

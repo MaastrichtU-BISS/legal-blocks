@@ -12,9 +12,6 @@
   },
   "host": "TrainingSource",
   "role": "adapter",
-  "worksIn": [
-    "workspace"
-  ],
   "services": [
     "ml"
   ],
@@ -34,6 +31,5 @@
       "type": "training-set@1"
     }
   ],
-  "config": [],
   "storage": true
 }

@@ -12,11 +12,6 @@
     "style": "vue-legal-project-manager/style.css"
   },
   "host": "ProjectManager",
-  "worksIn": [
-    "pipeline",
-    "workspace"
-  ],
   "inputs": [],
-  "outputs": [],
-  "config": []
+  "outputs": []
 }

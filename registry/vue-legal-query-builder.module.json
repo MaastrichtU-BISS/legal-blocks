@@ -15,10 +15,6 @@
   "services": [
     "legal-docs"
   ],
-  "worksIn": [
-    "pipeline",
-    "workspace"
-  ],
   "outputs": [
     {
       "name": "documents",

@@ -12,10 +12,6 @@
     "style": "legal-annotation-kit/style.css"
   },
   "host": "AnnotationSource",
-  "worksIn": [
-    "pipeline",
-    "workspace"
-  ],
   "inputs": [
     {
       "name": "corpus",
@@ -27,65 +23,6 @@
     {
       "name": "task",
       "type": "annotated-task@1"
-    }
-  ],
-  "config": [
-    {
-      "key": "task_name",
-      "label": "Task name",
-      "type": "text",
-      "default": "Annotation task",
-      "help": "Only for a session platform, which has one task and no screen to make another. With storage, tasks are named when they are created.",
-      "worksIn": [
-        "pipeline"
-      ]
-    },
-    {
-      "key": "labels",
-      "label": "Labels",
-      "type": "labelset",
-      "default": "Actor, Act, Precondition, Postcondition",
-      "help": "Only for a session platform. With storage, labels are a labelset, made once and reused by any number of tasks.",
-      "worksIn": [
-        "pipeline"
-      ]
-    },
-    {
-      "key": "annotation_level",
-      "label": "Annotation level",
-      "type": "select",
-      "options": [
-        "character",
-        "word",
-        "sentence",
-        "paragraph",
-        "document"
-      ],
-      "default": "word",
-      "help": "Only for a session platform. With storage, each task chooses its own.",
-      "worksIn": [
-        "pipeline"
-      ]
-    },
-    {
-      "key": "annotators",
-      "label": "Number of annotators",
-      "type": "number",
-      "default": 2,
-      "help": "Only for a session platform, where annotators are positions rather than people. With storage they are named by email when a task is created.",
-      "worksIn": [
-        "pipeline"
-      ]
-    },
-    {
-      "key": "guidelines_url",
-      "label": "Guidelines URL",
-      "type": "text",
-      "default": "",
-      "help": "Only for a session platform. With storage, each task carries its own link.",
-      "worksIn": [
-        "pipeline"
-      ]
     }
   ],
   "storage": true

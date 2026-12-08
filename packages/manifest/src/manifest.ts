@@ -9,8 +9,7 @@
 // they will carry at their own package roots, so moving them later is a file
 // move and nothing else.
 
-import type { Kind, ModuleKind, Runtime } from "./kinds.js";
-import { worksIn } from "./kinds.js";
+import type { ModuleKind, Runtime } from "./kinds.js";
 
 /**
  * One named connection point carrying a versioned data type such as
@@ -41,12 +40,6 @@ export function keepsRequest(m: { outputs?: Port[] } | undefined): boolean {
 /**
  * One setting the composer renders as a form control and writes into the
  * node's config in pipeline.json.
- *
- * `worksIn` limits a field to the kinds of export it makes sense in. A setting
- * describing one task — its labels, its annotation level — belongs to the
- * composer only in a pipeline, because a workspace has a screen for making
- * tasks. Leave it out for a field that applies to both, such as a deployment
- * URL.
  */
 export interface ConfigField {
   key: string;
@@ -70,7 +63,6 @@ export interface ConfigField {
   help?: string;
   /** Marked with an asterisk. The composer shows it; nothing enforces it. */
   required?: boolean;
-  worksIn?: Kind[];
   /**
    * Hands the setting to one of the module's services as an environment
    * variable, rather than to the page: where to publish, say, is the ML
@@ -125,11 +117,6 @@ export function fieldShown(
   return true;
 }
 
-/** Whether a config field is offered for the given kind of export. */
-export function appliesIn(field: ConfigField, kind: Kind): boolean {
-  return worksIn(field.worksIn, kind);
-}
-
 /**
  * Which component to mount for a web module. `package` is the npm package
  * name; `component` is a named export from it.
@@ -173,13 +160,6 @@ export interface Manifest {
   runtime: Runtime;
 
   entry?: Entry;
-
-  /**
-   * Limits the module to the kinds of export it belongs in. A pure view works
-   * in both; a download step only makes sense in a pipeline, where nothing is
-   * stored and that is the only way work leaves. Empty means both.
-   */
-  worksIn?: Kind[];
 
   inputs?: Port[];
   outputs?: Port[];
@@ -274,11 +254,6 @@ export function allowsRole(m: Manifest, role: string): boolean {
 export function roleAtLeast(role: string, minimum: string): boolean {
   const rank: Record<string, number> = { annotator: 0, editor: 1, admin: 2 };
   return (rank[role] ?? 0) >= (rank[minimum] ?? 0);
-}
-
-/** Whether the module belongs in the given kind of export. */
-export function supportsKind(m: Manifest, kind: Kind): boolean {
-  return worksIn(m.worksIn, kind);
 }
 
 /**

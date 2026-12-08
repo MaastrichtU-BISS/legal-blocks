@@ -12,10 +12,6 @@
     "style": "vue-legal-docs-visualizer/style.css"
   },
   "host": "DocumentPassthrough",
-  "worksIn": [
-    "pipeline",
-    "workspace"
-  ],
   "inputs": [
     {
       "name": "documents",
