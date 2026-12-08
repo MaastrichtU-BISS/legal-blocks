@@ -28,7 +28,7 @@ people, which is enough for a class demo but not for real users.
 
 | | | |
 |---|---|---|
-| `packages/manifest` | module contract, pipeline validation, secrets | 41 tests |
+| `packages/manifest` | module contract, design validation, secrets | 37 tests |
 | `packages/db` | schema and queries over better-sqlite3 | 34 tests |
 | `packages/export` | the zip: compose file, pipeline, credentials, README | 15 tests |
 | `node-legal-docs-import` | text · HTML · Word · PDF, server-only | its own repo, 19 tests |
