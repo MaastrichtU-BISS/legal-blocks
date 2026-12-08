@@ -7,10 +7,11 @@
 // state the runtime keeps.
 
 import { reactive, ref } from "vue";
-import { createDataset, importFormats, parseDocument, searchDocuments, searchLaws } from "../../api";
+import { createDataset, importFormats, keepRequest, parseDocument, searchDocuments, searchLaws } from "../../api";
 import { csvReader, expandTables, type ImportedDocument } from "../../sources/table-import";
 import type { BindingContext, CorpusValue, KindBindings, ResultNode } from "./types";
 import { resultsOf } from "./values";
+import { keptQuery, queryForNow } from "./searchQuery";
 
 // --- bringing documents in ---------------------------------------------------
 
@@ -106,6 +107,8 @@ function describeFormats(extensions: string[]): string {
  */
 const sessionResults = reactive(new Map<string, { nodes: ResultNode[]; edges: unknown[] }>());
 const lastSearch = ref<string | null>(null);
+/** Counts searches finished on this page, for views that redraw after each. */
+export const searchesRun = ref(0);
 
 /** What the most recent search on this page found, for a step beside it. */
 export function latestSearchResults(): ResultNode[] {
@@ -121,9 +124,14 @@ export function latestSearchResults(): ResultNode[] {
 export const DocumentSearch: KindBindings = {
   workspace: {
     async props(ctx) {
-      return searchProps(ctx, async (result) => {
+      // The search is kept as what was asked (Port.keep), and the results go
+      // straight to the blocks after it.
+      return searchProps(ctx, async (result, query) => {
         sessionResults.set(ctx.nodeId, result);
         lastSearch.value = ctx.nodeId;
+        searchesRun.value++;
+        await keepRequest(ctx.nodeId, keptQuery(query), result.nodes.length);
+        ctx.produced();
       });
     },
     async output(ctx): Promise<CorpusValue> {
@@ -145,6 +153,24 @@ export const DocumentSearch: KindBindings = {
   },
 };
 
+/**
+ * Runs a kept search again, so the blocks after it read what it finds now.
+ * Returns how many it found.
+ */
+export async function rerunSearch(nodeId: string, query: unknown): Promise<number> {
+  const result = await searchDocuments(queryForNow(query));
+  const nodes = (result.nodes ?? []) as ResultNode[];
+  sessionResults.set(nodeId, { nodes, edges: (result.edges ?? []) as unknown[] });
+  lastSearch.value = nodeId;
+  searchesRun.value++;
+  return nodes.length;
+}
+
+/** Whether this search step has results on this page yet. */
+export function hasResults(nodeId: string): boolean {
+  return sessionResults.has(nodeId);
+}
+
 /** What this search step has found so far, empty before the first search. */
 function resultValue(nodeId: string): CorpusValue {
   const result = sessionResults.get(nodeId);
@@ -161,7 +187,7 @@ function resultValue(nodeId: string): CorpusValue {
  */
 async function searchProps(
   ctx: BindingContext,
-  keep: (result: { nodes: ResultNode[]; edges: unknown[] }) => Promise<void>,
+  keep: (result: { nodes: ResultNode[]; edges: unknown[] }, query: unknown) => Promise<void>,
 ): Promise<Record<string, unknown>> {
   return {
     title: ctx.config.title ?? "Find documents",
@@ -177,10 +203,13 @@ async function searchProps(
 
     onSubmit: async (query: unknown) => {
       const result = await searchDocuments(query);
-      await keep({
-        nodes: (result.nodes ?? []) as ResultNode[],
-        edges: (result.edges ?? []) as unknown[],
-      });
+      await keep(
+        {
+          nodes: (result.nodes ?? []) as ResultNode[],
+          edges: (result.edges ?? []) as unknown[],
+        },
+        query,
+      );
       ctx.refresh();
       return result;
     },
