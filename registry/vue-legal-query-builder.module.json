@@ -22,7 +22,8 @@
   "outputs": [
     {
       "name": "documents",
-      "type": "document-set@1"
+      "type": "document-set@1",
+      "keep": "request"
     }
   ],
   "config": [

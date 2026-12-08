@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
-import { buildRegistry, canConnect, moduleIds, supportsKind, appliesIn } from "../src/index.js";
+import { buildRegistry, canConnect, keepsRequest, moduleIds, supportsKind, appliesIn } from "../src/index.js";
 import { loadRegistry } from "../src/registry-fs.js";
 
 // The real registry, so these tests break when a manifest does — which is the
@@ -76,5 +76,13 @@ describe("the registry", () => {
       expect(appliesIn(field!, "pipeline")).toBe(true);
       expect(appliesIn(field!, "workspace")).toBe(false);
     }
+  });
+
+  // A search can find thousands of cases. The platform keeps what was asked
+  // and runs it again, rather than storing every result.
+  it("keeps a search as its request, and an import as its documents", async () => {
+    const reg = await loadRegistry(REGISTRY_DIR);
+    expect(keepsRequest(reg.modules["vue-legal-query-builder"])).toBe(true);
+    expect(keepsRequest(reg.modules["vue-legal-docs-import"])).toBe(false);
   });
 });
