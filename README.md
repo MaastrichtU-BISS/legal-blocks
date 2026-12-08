@@ -1,14 +1,15 @@
 # Legal Blocks
 
-Compose applications from existing modules. Connect compatible steps for a
-pipeline, or enable persistent data for shared work, then export a zip the
-recipient runs with `docker compose up`.
+Compose applications from existing modules. Connect compatible blocks, then
+export a zip the recipient runs with `docker compose up`. Every platform has a
+database; add Sign-in before real people use it.
 
 ```
-Search → Explore                              a pipeline: runs once, keeps nothing
+Search → Explore                              a search keeps only the question:
+                                              Visualize runs it again, fresh
 
             Import documents
-                   ↕                          a persistent-data application:
+                   ↕                          annotation work is stored:
   Annotate  ↔  [ database ]  ↔  Agreement     people share durable work
 ```
 
@@ -21,13 +22,15 @@ New here? **[docs/overview.md](docs/overview.md)** is the fifteen-minute version
 Working end to end: design a platform in the composer, export it, run it with
 Docker. A proof of concept — enough to prototype against, not yet a product.
 Sign-in is optional per platform, and only on localhost for now (see the gaps
-in the architecture note).
+in the architecture note). A platform without it is a test platform: an
+**Acting as** menu lets anyone be anyone, and **Add a person** simulates more
+people, which is enough for a class demo but not for real users.
 
 | | | |
 |---|---|---|
-| `packages/manifest` | module contract, pipeline validation, secrets | 27 tests |
-| `packages/db` | schema and queries over better-sqlite3 | 17 tests |
-| `packages/export` | the zip: compose file, pipeline, credentials, README | 10 tests |
+| `packages/manifest` | module contract, pipeline validation, secrets | 41 tests |
+| `packages/db` | schema and queries over better-sqlite3 | 34 tests |
+| `packages/export` | the zip: compose file, pipeline, credentials, README | 15 tests |
 | `node-legal-docs-import` | text · HTML · Word · PDF, server-only | its own repo, 19 tests |
 | `layers/base` | the runtime: resolve, bindings, ModuleHost, persistent app UI | — |
 | `apps/composer` | composer UI + `/api/export` | — |
@@ -89,7 +92,7 @@ npm run dev:platform
 
 Then open <http://localhost:7777>.
 
-You get the persistent-data application: **Documents**, **Labels**, **Tasks**. It runs against
+You get the workspace: **Documents**, **Labels**, **Tasks**. It runs against
 `apps/platform/dev/pipeline.json`, which stands in for the `pipeline.json` an
 export would ship. Its database appears at `apps/platform/dev/data/` and is
 gitignored — delete that folder to start over.
@@ -125,9 +128,10 @@ Connect two by clicking the dot on the right of one, then the dot on the left of
 the other; while you connect, the inputs that would take it light up, and a link
 that does not fit offers the adapter that would (such as **Get annotations**
 between **Annotate** and **Train models**). **Export platform** lists anything
-that does not join up. For a one-session pipeline, connect **Search documents →
-Explore documents**. For a persistent annotation application, add the database
-and connect **Import documents**,
+that does not join up. For a case-law explorer, connect **Search documents →
+Explore documents**: each search is saved as a question, and **Visualize** runs
+it again against whatever the service has now. For an annotation application,
+connect **Import documents**,
 **Annotate**, and **Agreement metrics**; when it runs, upload documents, create
 a labelset and task, then assign annotators. Configure required module settings
 and press **Export platform**. You get a small zip:
@@ -193,7 +197,8 @@ connection is legal when types match or an adapter is declared for the pair.
 its data lives. `legal-annotation-kit` ships `createBulkSource` *"for hosts with
 no backend to save to"* alongside `createLazySource` *"for hosts with an
 external backend"* — the package itself says the host decides. That is what lets
-one set of modules build both a persistent-data application and a session pipeline.
+one set of modules serve both a stored annotation task and a search whose
+results are never stored.
 
 **npm and Git dependencies are build inputs, not runtime plugins.** A package
 can be installed from npm or a Git URL, but the platform needs explicit imports,
