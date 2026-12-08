@@ -2,8 +2,8 @@
 // Project management: a simple hub for the platforms you are designing.
 //
 // Projects live in the browser for now (localStorage). Each one wraps a
-// platform draft; opening one loads it into the composer. When persistent
-// storage/auth lands, this becomes a server-backed list scoped to an account.
+// platform draft; opening one loads it into the composer. Accounts would make
+// this a server-backed list.
 
 import { onMounted, ref } from "vue";
 import ThemeToggle from "@base/components/ThemeToggle.vue";
@@ -12,8 +12,6 @@ import SquareLockMark from "./SquareLockMark.vue";
 interface Project {
   id: string;
   name: string;
-  /** Written by older versions; every project now has a database. */
-  kind?: "pipeline" | "workspace";
   updatedAt: number;
 }
 

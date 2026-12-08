@@ -16,7 +16,6 @@ import { BLOCK_LOOK, blockLook } from "../composables/blockLook";
 import ThemeToggle from "@base/components/ThemeToggle.vue";
 import { exportPipeline } from "@base/api";
 import type { Link, Manifest, Registry } from "@legal-blocks/manifest";
-import { appliesIn as fieldAppliesIn } from "@legal-blocks/manifest";
 import { fieldShown } from "@legal-blocks/manifest";
 
 const props = defineProps<{ registry: Registry; initialName?: string }>();
@@ -30,7 +29,6 @@ const {
   pipeline,
   selected,
   problem,
-  kind,
   steps,
   links,
   signInAt,
@@ -97,14 +95,11 @@ const modules = computed(() =>
 const selectedStep = computed(() => steps.value.find((s) => s.node.id === selected.value));
 
 /**
- * Settings the composer owns in this mode; the rest belong to runtime users.
- * Of those, only the ones the step's other choices have not ruled out — the
- * template picker only in guided mode, say.
+ * The step's settings, without the ones its other choices have ruled out —
+ * the template picker only in guided mode, say.
  */
 const settingsFields = computed(() => {
-  const all = (selectedStep.value?.manifest?.config ?? []).filter((f) =>
-    fieldAppliesIn(f, kind.value),
-  );
+  const all = selectedStep.value?.manifest?.config ?? [];
   const config = selectedStep.value?.node.config ?? {};
   return all.filter((f) => fieldShown(f, all, config));
 });

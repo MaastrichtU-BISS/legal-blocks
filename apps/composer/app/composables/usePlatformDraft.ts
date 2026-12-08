@@ -6,11 +6,11 @@
 // export insists on it. None of this needs to know how anything looks.
 
 import { computed, ref, type Ref } from "vue";
-import type { Kind, Link, Manifest, Node, Pipeline, Registry } from "@legal-blocks/manifest";
-import { adaptersBetween, exportKind, linkFits, notReady } from "@legal-blocks/manifest";
+import type { Link, Manifest, Node, Pipeline, Registry } from "@legal-blocks/manifest";
+import { adaptersBetween, linkFits, notReady } from "@legal-blocks/manifest";
 import { configWithDefaults } from "@base/types";
 
-const blank = (): Pipeline => ({ version: 1, name: "", kind: "workspace", nodes: [], links: [] });
+const blank = (): Pipeline => ({ version: 1, name: "", nodes: [], links: [] });
 
 export interface Step {
   node: Node;
@@ -31,14 +31,12 @@ const ROW_Y = 120;
 const MARGIN = 40;
 
 export function usePlatformDraft(registry: Ref<Registry>) {
-  /** Always with a database: nobody is asked (see exportKind). */
   const pipeline = ref<Pipeline>(blank());
   const selected = ref<string | null>(null);
   const problem = ref("");
   /** Sign-in's place on the board. It is a block on the board, not a module. */
   const signInAt = ref<Point>({ x: MARGIN, y: MARGIN });
 
-  const kind = computed<Kind>(() => exportKind(pipeline.value));
   const links = computed<Link[]>(() => pipeline.value.links ?? []);
 
   const steps = computed<Step[]>(() =>
@@ -86,7 +84,7 @@ export function usePlatformDraft(registry: Ref<Registry>) {
       id: nextId(m.id),
       module: m.id,
       label: m.name,
-      config: configWithDefaults(m, { id: "", module: m.id, label: "" }, kind.value),
+      config: configWithDefaults(m, { id: "", module: m.id, label: "" }),
       position: { x: Math.max(0, Math.round(at.x)), y: Math.max(0, Math.round(at.y)) },
     };
     pipeline.value.nodes.push(node);
@@ -185,7 +183,6 @@ export function usePlatformDraft(registry: Ref<Registry>) {
     pipeline,
     selected,
     problem,
-    kind,
     steps,
     links,
     signInAt,

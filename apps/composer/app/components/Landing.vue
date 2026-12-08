@@ -57,14 +57,14 @@ const emit = defineEmits<{ start: []; docs: [] }>();
 
       <section class="shapes">
         <div class="shape">
-          <h2>One-off runs</h2>
-          <p>Search, explore, download. Great for a quick look at case law or
-            documents. Nothing is saved: take your results and go.</p>
+          <h2>Searches you can rerun</h2>
+          <p>Search case law and explore what it finds. Your searches are kept,
+            not their results, so running one again picks up new cases.</p>
         </div>
         <div class="shape">
-          <h2>Persistent storage</h2>
-          <p>Turn on storage and your platform keeps documents, labels, and tasks
-            in a database. Invite colleagues; work survives between visits.</p>
+          <h2>Shared work</h2>
+          <p>Every platform keeps documents, labels and tasks in its database.
+            Add Sign-in to invite colleagues; work survives between visits.</p>
         </div>
         <div class="shape">
           <h2>Measure agreement</h2>
