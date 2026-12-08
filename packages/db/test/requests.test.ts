@@ -35,6 +35,14 @@ describe("kept requests", () => {
     expect(keptRequests(db, ben!.id, "search")).toHaveLength(1);
   });
 
+  it("keeps asking the same thing again as one request", () => {
+    const [anna] = usersByEmail(db, ["anna@example.org"]);
+    const first = keepRequest(db, anna!.id, "search", { q: "privacy" }, { found: 4 });
+    const again = keepRequest(db, anna!.id, "search", { q: "privacy" }, { found: 5 });
+    expect(again).toBe(first);
+    expect(keptRequests(db, anna!.id, "search")).toMatchObject([{ id: first, found: 5 }]);
+  });
+
   it("renames and removes one", () => {
     const [anna] = usersByEmail(db, ["anna@example.org"]);
     const id = keepRequest(db, anna!.id, "search", { q: "privacy" });

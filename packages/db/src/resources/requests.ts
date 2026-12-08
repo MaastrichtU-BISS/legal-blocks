@@ -56,7 +56,10 @@ export function keptRequest(db: Handle, id: number): KeptRequest | undefined {
   return row && parsed(row);
 }
 
-/** Stores a request and returns its id. */
+/**
+ * Stores a request and returns its id. Asking the same thing again moves the
+ * one already kept to the top rather than listing it twice.
+ */
 export function keepRequest(
   db: Handle,
   userId: number,
@@ -65,9 +68,17 @@ export function keepRequest(
   opts: { name?: string; found?: number } = {},
 ): number {
   if (request === undefined) throw new Error("there is no request to keep");
+  const text = JSON.stringify(request);
+  const same = db
+    .prepare(`SELECT id FROM kept_requests WHERE user_id = ? AND node_id = ? AND request = ?`)
+    .get(userId, nodeId, text) as { id: number } | undefined;
+  if (same) {
+    requestRan(db, same.id, opts.found);
+    return same.id;
+  }
   const res = db
     .prepare(`INSERT INTO kept_requests (user_id, node_id, name, request, found) VALUES (?, ?, ?, ?, ?)`)
-    .run(userId, nodeId, opts.name?.trim() ?? "", JSON.stringify(request), opts.found ?? null);
+    .run(userId, nodeId, opts.name?.trim() ?? "", text, opts.found ?? null);
   return Number(res.lastInsertRowid);
 }
 
