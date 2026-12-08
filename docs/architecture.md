@@ -128,7 +128,6 @@ entire interface between a package and this system.
              "component": "AnnotationWorkbench",
              "style": "legal-annotation-kit/style.css" },
   "host": "AnnotationSource",
-  "worksIn": ["pipeline", "workspace"],
   "inputs":  [{ "name": "corpus", "type": "corpus@1", "required": true }],
   "outputs": [{ "name": "task",   "type": "annotated-task@1" }],
   "config":  [ ... ]
@@ -158,11 +157,6 @@ whether that source reads a database or an in-memory value. See §5.
 case law with structure a visualiser renders and an annotation step has no use
 for; collapsing them into `{name, full_text}` threw all of it away before the
 visualiser ever saw it.
-
-**`worksIn`** — which kinds of export the module belongs in. Empty means both,
-which is what every module in the registry says today. The field earns its keep
-anyway: a module that only makes sense with storage, or only without it, has
-somewhere to say so, and the composer will not offer it in the wrong kind.
 
 **`services`** — backend operations this module calls. See §7.
 
@@ -206,102 +200,83 @@ a search saved last month picks up cases published since. An open-ended date
 range is kept open-ended (`keptQuery` drops an end date of today;
 `queryForNow` fills it back in).
 
-`Pipeline.kind` is still read so a typo is caught, but `exportKind()` always
-answers `workspace`, and files saved as `"pipeline"` open as workspaces. The
-pipeline bindings and the step-by-step runtime are dead code awaiting removal.
-Do not confuse this field with the module's own `kind`:
+Files written before this carry `"kind": "pipeline"` or `"workspace"`. Both
+open the same platform; the field is read only to catch a typo, and export no
+longer writes it. The step runner, the session bindings and `worksIn` are gone.
 
 | Field              | Values                     | Says                   |
 | ------------------ | -------------------------- | ---------------------- |
-| `Pipeline.kind`    | `workspace` (`pipeline` read as it) | legacy; always a workspace |
 | `Manifest.kind`    | `source`, `ui`, `service`  | what the **module** is |
 | `Manifest.runtime` | `web`, `node`, `container` | how it is **executed** |
 | `Port.keep`        | `request`                  | store the question, not the answer |
 
-**Storage still belongs to the platform, not the module.** `legal-annotation-kit`
-ships both `createBulkSource` ("for hosts with no backend to save to") and
-`createLazySource` ("for hosts with an external backend"); the host decides.
+**Storage belongs to the platform, not the module.** `legal-annotation-kit`
+ships `createLazySource` "for hosts with an external backend"; the platform is
+that host.
 
-Settings follow the same logic. All five of the annotate step's task settings —
-name, labels, level, annotators, guidelines — are marked `worksIn: ["pipeline"]`,
-so they never appear in the composer now: they are made by the user, once per
-task, in a form. That is the difference between a platform and an appliance, in
-one field: **settings moved from build time to run time.**
+The annotate step has no build-time settings at all. A task's name, labels,
+level, annotators and guidelines are made by the user, once per task, in a
+form. That is the difference between a platform and an appliance: **settings
+moved from build time to run time.**
 
 ---
 
-# 5. How a pipeline becomes a screen
+# 5. How a design becomes a screen
 
-There is no "run the pipeline" pass. **The order is the wiring**: a pipeline is
-a list, nobody can skip a step, so step C reads what step B produced.
+There is no "run the design" pass. A block asks for its input when it mounts,
+and the answer is the output of **the block linked to it** — the arrow the
+person drew — adapted if the types differ but are compatible.
 
 ```
-   user opens step C  (index 2)
+   Explore mounts
           |
           v
-   resolveInput(C, "corpus")
-          |   the step in front of C is B — that is the whole lookup
+   resolveInput(explore, "documents")
+          |   the link into explore comes from search
           v
-   produce(B, "task") --------> B's binding .output(ctx)
-          |                          |   may itself call ctx.input(...)
-          v                          v
-      adapt(fromType, toType)   resolveInput(B, ...) -> produce(A, ...)
+   produce(search, "documents") --> search's binding .output(ctx)
           |
           v
-      value handed to C's binding .props(ctx)
+      adapt(fromType, toType)
+          |
+          v
+      value handed to Explore's binding .props(ctx)
 ```
 
-Two properties fall out, both of which matter: **steps nobody opened cost
-nothing**, and a step is **re-resolved on demand** — `ModuleHost` remounts when
-the node changes, when the annotator changes (their queue differs, so their
-source differs), or when the parent bumps a revision counter.
+In practice only views read their input this way: Explore reads the search it
+is linked to. Everything stored is read by reference instead — Annotate and
+Metrics open the task somebody picked, Get full text reads the search beside
+it — so most bindings never call `ctx.input` at all.
 
-This used to be a graph, resolved by walking an edge list backwards. The edges
-only ever described the chain the composer had already laid out, and three
-failure modes it had to defend against — cycles, unknown ports, one input
-connected twice — are simply unrepresentable in a list.
-
-## Moving on by itself
-
-A pipeline advances when a step produces something. A source calls
-`ctx.produced()` the moment it has data — the upload finished, the search came
-back — and the runtime opens the step that reads it. The data appears where it
-is used rather than leaving somebody on a finished form wondering which tab to
-press.
-
-Only the step on screen may advance the pipeline, so a background refresh
-landing on a step nobody is looking at moves no one. Steps with no natural
-finish — annotating is never "done" — never call it, and are moved on from with
-the **Next** button in the step bar.
-
-`layers/base/app/runtime/ModuleHost.vue` mounts one step and is deliberately
+`layers/base/app/runtime/ModuleHost.vue` mounts one block and is deliberately
 ignorant:
 
 ```
   ModuleHost(node, manifest, env)
       |-- loadComponent(manifest.entry)             -> the Vue component
-      |-- bindingFor(manifest.host, env.kind)
+      |-- bindingFor(manifest.host)
       |       .props(contextFor(env, node.id))      -> its props
       +-- <component :is="..." v-bind="props" />
 ```
 
-It never names a module.
+It never names a module. It remounts when the node changes, when the person
+acting changes (their queue differs, so their source differs), or when the
+parent bumps a revision counter.
 
 ## Host contracts
 
-`layers/base/app/runtime/bindings/` maps a contract name to **two**
-implementations, one per kind. This is the single place where "the same
-component, fed differently" is expressed.
+`layers/base/app/runtime/bindings/` maps a contract name to the one binding
+that feeds it. This is the single place where a package meets the platform's
+data.
 
-| Contract              | Module                    | workspace (used)             | pipeline (legacy)               |
-| --------------------- | ------------------------- | ---------------------------- | ------------------------------- |
-| `AnnotationSource`    | legal-annotation-kit      | task by id from the database | task built from node config     |
-| `MetricsSource`       | vue-iaa-metrics           | SQL-filtered queries         | in-memory over the session task |
-| `DocumentImport`      | vue-legal-docs-import     | saves a dataset              | holds documents for the session |
-| `DocumentSearch`      | vue-legal-query-builder   | keeps the request; results held per node | results held per node |
-| `DocumentPassthrough` | vue-legal-docs-visualizer | renders; ends a branch        | same                            |
-
-Modules never learn the difference between the two columns.
+| Contract              | Module                    | Fed with                                   |
+| --------------------- | ------------------------- | ------------------------------------------ |
+| `AnnotationSource`    | legal-annotation-kit      | one person's queue in the open task         |
+| `MetricsSource`       | vue-iaa-metrics           | SQL-filtered queries over the open task     |
+| `DocumentImport`      | vue-legal-docs-import     | saves a dataset                             |
+| `DocumentSearch`      | vue-legal-query-builder   | keeps the request; results held on the page |
+| `DocumentPassthrough` | vue-legal-docs-visualizer | what the linked search found                |
+| `FullText`            | legal-blocks-full-text    | the search beside it; saves a dataset       |
 
 ## The workspace screen
 
@@ -365,16 +340,15 @@ Two decisions in that fix are reusable:
 - When two subsystems need the same denormalised shape, pick the encoding one of
   them **already** uses rather than inventing a third.
 
-## What travels from one step to the next
+## What travels from one block to the next
 
 A **reference**, not a blob:
 
 ```
   { kind: "dataset",   datasetId }      rows in the database
-  { kind: "documents", documents }      held for the session
+  { kind: "documents", documents }      the documents themselves
   { kind: "results",   nodes, edges }   search output, unflattened
   { kind: "task",      taskId }         a stored task
-  { kind: "session",   nodeId, task }   an in-memory task
 ```
 
 Because it is a reference, two modules looking at the same task look at the same
@@ -757,8 +731,8 @@ docker inspect <container> --format '{{.Config.Image}}'
 3. Write `registry/<id>.module.json`.
 4. Add one line to `registry/index.ts`.
 5. Add one line to the import map in `layers/base/app/modules/loaders.ts`.
-6. Add a host contract under `layers/base/app/runtime/bindings/` — **two**
-   implementations, one per kind, unless the manifest declares only one.
+6. Add a host contract under `layers/base/app/runtime/bindings/`, if none of
+   the existing ones fits.
 
 Steps 4–6 are the only code a new module touches. If you find yourself editing
 anything else, something is leaking.
