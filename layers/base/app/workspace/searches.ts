@@ -1,5 +1,5 @@
 // The Searches tab: a block whose output keeps its request (Port.keep), such
-// as Search documents, lists what each person asked. Visualize runs one again
+// as Search documents, lists what each person asked. Opening one runs it again
 // and hands what it finds now to the blocks after it; nothing found is stored.
 
 import type { Row } from "vue-legal-workspace";
@@ -9,7 +9,7 @@ import { withRemoval, type RemovableTab } from "./removal";
 
 export const searchesTabId = (nodeId: string) => `kept-${nodeId}`;
 
-export function searchesTab(nodeId: string, label: string): RemovableTab {
+export function searchesTab(nodeId: string, label: string, openLabel: string): RemovableTab {
   return withRemoval<KeptRequest>(
     {
       id: searchesTabId(nodeId),
@@ -25,7 +25,7 @@ export function searchesTab(nodeId: string, label: string): RemovableTab {
       createLabel: "New search",
       createTitle: "New search",
       openable: true,
-      openLabel: "Visualize",
+      openLabel,
       empty: "No searches yet. Each search you run is kept here, so you can run it again later.",
     } as RemovableTab,
     {

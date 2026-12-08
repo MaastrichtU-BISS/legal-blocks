@@ -74,6 +74,11 @@ function consumersOf(nodeId: string) {
     .map((b) => ({ node: b.node, manifest: b.manifest as Manifest }));
 }
 
+/** "Visualize" when a block after the search shows what it found; otherwise it only runs again. */
+function rerunLabel(nodeId: string): string {
+  return consumersOf(nodeId).some((c) => !c.manifest.outputs?.length) ? "Visualize" : "Run again";
+}
+
 /** The modules that bring documents in and store them: import, whatever comes next. */
 const sources = computed(() =>
   blocks.value.filter((s) => s.manifest?.kind === "source" && !keepsRequest(s.manifest)),
@@ -249,7 +254,7 @@ function accuracy(row: Row): string {
 }
 
 const tabs = computed<RemovableTab[]>(() => {
-  const out: RemovableTab[] = keepers.value.map((k) => searchesTab(k.node.id, searchLabel(k)));
+  const out: RemovableTab[] = keepers.value.map((k) => searchesTab(k.node.id, searchLabel(k), rerunLabel(k.node.id)));
   if (storesDocuments.value) out.push(
     withRemoval({
       id: "datasets",
