@@ -9,10 +9,12 @@ import { computed, ref, watch } from "vue";
 import ModuleHost from "./ModuleHost.vue";
 import ThemeToggle from "@base/components/ThemeToggle.vue";
 import PlatformWorkspace from "../workspace/PlatformWorkspace.vue";
+import ActingAs from "./ActingAs.vue";
+import TestModeBanner from "./TestModeBanner.vue";
 import type { ResolveEnv } from "./resolve";
 import type { Pipeline, Registry } from "@legal-blocks/manifest";
 import { exportKind } from "@legal-blocks/manifest";
-import { getUsers, type User } from "../api";
+import { actAs, getUsers, type User } from "../api";
 
 const props = defineProps<{
   pipeline: Pipeline;
@@ -34,6 +36,13 @@ const ANNOTATOR_KEY = "legal-blocks:user";
 const users = ref<User[]>([]);
 const annotator = ref(props.account?.id ?? (Number(localStorage.getItem(ANNOTATOR_KEY)) || 0));
 watch(annotator, (value) => localStorage.setItem(ANNOTATOR_KEY, String(value)));
+
+/** No sign-in: a platform for trying out, where the page picks who it acts as. */
+const testMode = computed(() => !props.account && kind.value === "workspace");
+if (testMode.value && annotator.value > 0) actAs(annotator.value);
+watch(annotator, (id) => {
+  if (testMode.value && id > 0) actAs(id);
+});
 
 // Steps must not mount before we know who is working: a queue is per-user, and
 // asking for user 0's queue returns nothing, which looks exactly like a task
@@ -61,8 +70,14 @@ async function loadUsers() {
   if (props.account && kind.value === "workspace") return;
   users.value = kind.value === "pipeline" ? sessionAnnotators() : await getUsers();
   if (!users.value.some((u) => u.id === annotator.value)) {
-    annotator.value = users.value[0]?.id ?? 0;
+    // The owner first: they are who set the platform up.
+    annotator.value = (users.value.find((u) => u.role === "admin") ?? users.value[0])?.id ?? 0;
   }
+}
+
+function added(person: User) {
+  users.value = [...users.value, person];
+  annotator.value = person.id;
 }
 
 /** The annotator slots an ephemeral platform was composed with. */
@@ -159,7 +174,8 @@ function goTo(index: number) {
         Next
       </button>
 
-      <label v-if="users.length > 1" class="who">
+      <ActingAs v-if="testMode" v-model="annotator" :users="users" @added="added" />
+      <label v-else-if="users.length > 1" class="who">
         Working as
         <select v-model.number="annotator">
           <option v-for="u in users" :key="u.id" :value="u.id">
@@ -171,10 +187,13 @@ function goTo(index: number) {
       <ThemeToggle />
       <slot name="account" />
     </header>
+    <TestModeBanner v-if="testMode" />
 
     <p v-if="!identified" class="pad muted">Starting…</p>
+    <!-- Keyed on who is acting, so every tab lists that person's things. -->
     <PlatformWorkspace
       v-else-if="kind === 'workspace'"
+      :key="testMode ? annotator : 0"
       :env="env"
       :pipeline="pipeline"
       :registry="registry"
