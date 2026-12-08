@@ -4,7 +4,7 @@ import { keepRequest, keptRequest } from "@legal-blocks/db";
 export default defineEventHandler(async (event) => {
   const body = await readBody<{ node?: string; request?: unknown; name?: string; found?: number }>(event);
   const node = requireKeepingNode(event, body.node);
-  const db = requireDb(event);
+  const db = useDb();
   try {
     const id = keepRequest(db, currentUser(event).id, node, body.request, {
       name: body.name,

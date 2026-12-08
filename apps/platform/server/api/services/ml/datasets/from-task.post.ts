@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   if (!Number.isInteger(id) || id <= 0) throw fail(event, 400, "say which task to train on");
   requireTaskEditor(event, id);
 
-  const readings = taskReadings(requireDb(event), id);
+  const readings = taskReadings(useDb(), id);
   const annotators = new Map(readings.documents.flatMap((d) => d.readings.map((r) => [r.user_id, r.annotator])));
   const choice = ruleFrom(body ?? {});
   if (!choice) throw fail(event, 400, "choose how to settle disagreements: majority, agreement, or one annotator");

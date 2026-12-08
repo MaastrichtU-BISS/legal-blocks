@@ -6,7 +6,7 @@ import { tasks } from "@legal-blocks/db";
  */
 export default defineEventHandler((event) => {
   const me = currentUser(event);
-  return tasks(requireDb(event))
+  return tasks(useDb())
     .filter((t) => canEdit(me, t.user_id))
     .map((t) => ({
       id: t.id,

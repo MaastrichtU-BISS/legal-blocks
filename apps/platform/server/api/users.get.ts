@@ -4,5 +4,5 @@ import { users } from "@legal-blocks/db";
 // admin may list them; in test mode it is the "Acting as" list, open to all.
 export default defineEventHandler((event) => {
   if (!inTestMode()) requireAdmin(event);
-  return users(useAccountsDb(event));
+  return users(useDb());
 });

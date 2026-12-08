@@ -9,7 +9,7 @@ import { user, type Account } from "@legal-blocks/db";
  */
 export function currentUser(event: H3Event): Account {
   if (event.context.user) return event.context.user;
-  const db = requireDb(event);
+  const db = useDb();
   return user(db, owner(db))!;
 }
 

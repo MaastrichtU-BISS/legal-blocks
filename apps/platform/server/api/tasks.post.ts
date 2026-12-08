@@ -4,7 +4,7 @@ import type { TaskSpec } from "@legal-blocks/db";
 
 export default defineEventHandler(async (event) => {
   const me = currentUser(event);
-  const db = requireDb(event);
+  const db = useDb();
   const spec = await readBody<TaskSpec>(event);
   try {
     return { id: createTask(db, me.id, spec) };

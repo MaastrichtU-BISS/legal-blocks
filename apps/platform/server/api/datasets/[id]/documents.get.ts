@@ -4,5 +4,5 @@ import { datasetDocuments } from "@legal-blocks/db";
 export default defineEventHandler((event) => {
   const id = idParam(event, "id");
   requireDatasetEditor(event, id);
-  return datasetDocuments(requireDb(event), id);
+  return datasetDocuments(useDb(), id);
 });

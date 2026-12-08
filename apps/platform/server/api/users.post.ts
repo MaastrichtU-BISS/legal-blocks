@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   const { name } = await readBody<{ name?: string }>(event);
   const clean = (name ?? "").trim();
   if (!clean) throw fail(event, 400, "give the person a name");
-  const db = requireDb(event);
+  const db = useDb();
   const slug = clean.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "person";
   const [person] = usersByEmail(db, [`${slug}@simulated.test`]);
   db.prepare(`UPDATE users SET name = ? WHERE id = ?`).run(clean, person!.id);

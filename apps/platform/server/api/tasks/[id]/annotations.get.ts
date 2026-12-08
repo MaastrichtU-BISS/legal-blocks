@@ -7,7 +7,7 @@ export default defineEventHandler((event) => {
   const split = (v: unknown): string[] =>
     typeof v === "string" && v !== "" ? v.split(",").filter(Boolean) : [];
 
-  return annotations(requireDb(event), idParam(event, "id"), {
+  return annotations(useDb(), idParam(event, "id"), {
     labels: split(q["labels"]),
     documents: split(q["documents"]),
     annotators: split(q["annotators"]),

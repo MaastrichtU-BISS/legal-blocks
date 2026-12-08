@@ -20,5 +20,5 @@ export function actingAs(event: H3Event): Account | undefined {
   const id = Number(getCookie(event, ACTING_AS_COOKIE));
   if (!Number.isInteger(id) || id <= 0) return undefined;
   const db = useDb();
-  return db ? user(db, id) : undefined;
+  return user(db, id);
 }

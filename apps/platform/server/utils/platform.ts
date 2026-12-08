@@ -7,8 +7,7 @@
 
 import { accessSync, constants, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { H3Event } from "h3";
-import { exportKind, parsePipeline, requiresLogin, type Pipeline } from "@legal-blocks/manifest";
+import { parsePipeline, requiresLogin, type Pipeline } from "@legal-blocks/manifest";
 import { open, setRole, usersByEmail, type Handle } from "@legal-blocks/db";
 import { registry } from "../../../../layers/base/server-registry";
 
@@ -63,25 +62,9 @@ export function usePipeline(): Pipeline {
   return pipelineCache;
 }
 
-/**
- * The database, or null when this platform stores nothing.
- *
- * A pipeline opens no database and creates no data directory — there is
- * nothing to put in one. That is not an optimisation: it is what makes an
- * exported case-law explorer the same shape as a hand-written demo.
- */
-export function useDb(): Handle | null {
-  return exportKind(usePipeline()) === "workspace" ? openDb() : null;
-}
-
-/**
- * The database the platform's accounts live in. The same file as the
- * workspace's, so a pipeline that asks people to sign in gets one too and
- * simply leaves its other tables empty. Without a login only a workspace has
- * accounts, and a pipeline answers 501 as for any other stored data.
- */
-export function useAccountsDb(event: H3Event): Handle {
-  return requiresLogin(usePipeline()) ? openDb() : requireDb(event);
+/** The platform's database. Every platform has one, accounts included. */
+export function useDb(): Handle {
+  return openDb();
 }
 
 /** The data folder, created on first use. Where the database and session secret live. */
@@ -127,20 +110,6 @@ function openDb(): Handle {
   // sets it up, and everything is owned by whoever is signed in.
   if (!requiresLogin(usePipeline())) owner(dbCache);
   return dbCache;
-}
-
-/**
- * The database, or a 501 explaining why there isn't one.
- *
- * Reaching a stored-data route in a platform built not to store any is a
- * wiring mistake worth saying out loud rather than a 500.
- */
-export function requireDb(event: H3Event): Handle {
-  const db = useDb();
-  if (!db) {
-    throw fail(event, 501, `this platform stores nothing, so ${event.path} does not exist here`);
-  }
-  return db;
 }
 
 /**

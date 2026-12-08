@@ -9,7 +9,7 @@ import type { TaskConfig } from "@legal-blocks/db";
  */
 export default defineEventHandler(async (event) => {
   const me = currentUser(event);
-  const db = requireDb(event);
+  const db = useDb();
   const body = await readBody<{ dataset_id?: number; config?: TaskConfig }>(event);
   if (!body.dataset_id) throw fail(event, 400, "dataset_id is required");
   if (!body.config) throw fail(event, 400, "config is required");

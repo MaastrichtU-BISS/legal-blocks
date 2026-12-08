@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   if (event.path.startsWith("/api/auth/")) return;
 
   const session = await requireUserSession(event, { message: "please sign in" });
-  const me = user(useAccountsDb(event), session.user.id);
+  const me = user(useDb(), session.user.id);
 
   // Deleted, or had their password taken away, since they signed in.
   if (!me?.can_sign_in) {

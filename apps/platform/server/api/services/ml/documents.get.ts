@@ -8,7 +8,7 @@ import { documentsToCsv } from "../../../ml/table";
  */
 export default defineEventHandler((event) => {
   const me = currentUser(event);
-  const db = requireDb(event);
+  const db = useDb();
   return datasets(db)
     .filter((d) => d.user_id === me.id)
     .map((d) => {

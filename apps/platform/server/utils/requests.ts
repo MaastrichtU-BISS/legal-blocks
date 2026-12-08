@@ -17,7 +17,7 @@ export function requireKeepingNode(event: H3Event, nodeId: unknown): string {
 /** One of the current person's kept requests; anybody else's is not found. */
 export function requireOwnRequest(event: H3Event): KeptRequest {
   const id = idParam(event, "id");
-  const kept = keptRequest(requireDb(event), id);
+  const kept = keptRequest(useDb(), id);
   if (!kept || kept.user_id !== currentUser(event).id) throw fail(event, 404, "no such request");
   return kept;
 }

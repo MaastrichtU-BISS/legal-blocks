@@ -7,5 +7,5 @@ import { incomingRelations } from "@legal-blocks/db";
 export default defineEventHandler((event) => {
   const id = idParam(event, "id");
   requireAssignmentAccess(event, id);
-  return incomingRelations(requireDb(event), id);
+  return incomingRelations(useDb(), id);
 });
