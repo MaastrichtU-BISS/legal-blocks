@@ -3,8 +3,7 @@
 //
 // vue-legal-workspace draws tabs and tables and knows nothing else. This says
 // what the tabs are, what goes in each modal, and what opening a row means —
-// which is where everything annotation-shaped lives, and where the pipeline
-// reappears.
+// which is where everything annotation-shaped lives.
 //
 // The tabs are computed rather than fixed, so a workspace offers exactly what
 // it was composed to do. No module that brings documents in, no button to add
@@ -24,14 +23,16 @@ import ModuleHost from "../runtime/ModuleHost.vue";
 import type { ResolveEnv } from "../runtime/resolve";
 import type { Manifest, Pipeline, Registry } from "@legal-blocks/manifest";
 import { keepsRequest, linksOf } from "@legal-blocks/manifest";
-import type { DatasetSummary, LabelsetSummary, MlModelSummary, PublicationSummary, TaskSummary } from "../api";
-import { getDatasets, getLabelsets, getMlModels, getTasks, signedInId } from "../api";
+import type { DatasetSummary, LabelsetSummary, MlModelSummary, PublicationSummary, TaskSummary, TrainingSet } from "../api";
+import { getDatasets, getLabelsets, getTasks, getTrainingSets, signedInId } from "../api";
 import RemoveButton from "../components/RemoveButton.vue";
 import NewLabelsetForm from "./NewLabelsetForm.vue";
 import { REMOVE_COLUMN, withRemoval, type RemovableTab } from "./removal";
 import { datasetRemoval, labelsetRemoval, modelRemoval, taskRemoval, trainingSetRemoval } from "./removals";
 import { kindLabel, publicationsTab, publishedOn } from "./publications";
 import { trainingTab } from "./training";
+import { accuracy, modelsTab } from "./models";
+import { readable } from "./readable";
 import OpenTask from "./OpenTask.vue";
 import NewTaskForm from "./NewTaskForm.vue";
 import SearchResults from "./SearchResults.vue";
@@ -102,10 +103,12 @@ const preparers = computed(() =>
 );
 
 /**
- * The modules that work on a task: annotating it, reporting agreement on it,
- * taking the results out. A module qualifies by speaking annotated-task@1,
- * which is the same declaration the composer uses to decide what may connect
- * to what — so nothing here names a module.
+ * The modules that work on a task: annotating it, reporting agreement on it.
+ * A module qualifies by speaking annotated-task@1, which is the same
+ * declaration the composer uses to decide what may connect to what — so
+ * nothing here names a module. Adapters do not: Get annotations reads tasks
+ * too, but it has its own tab, Training data, and listing it in every open
+ * task would be a second way to do the same thing.
  *
  * Deliberately not filtered by who is looking. Whether this platform has tasks
  * at all is a property of what it was composed from, and a Tasks tab that
@@ -116,17 +119,13 @@ const taskModules = computed(() =>
   props.pipeline.nodes
     .map((node) => ({ node, manifest: props.registry.modules[node.module] }))
     .filter(({ manifest }) => {
-      if (!manifest || manifest.kind === "source") return false;
+      if (!manifest || manifest.kind === "source" || manifest.role === "adapter") return false;
       return [...(manifest.inputs ?? []), ...(manifest.outputs ?? [])].some(
         (p) => p.type === "annotated-task@1",
       );
     }),
 );
 
-/**
- * The modules that train models. A module qualifies by calling the ML
- * service, the same declaration that puts that service in the export.
- */
 /** The modules that implement a host contract, such as the ML workbench's. */
 function modulesFor(host: string) {
   return props.pipeline.nodes
@@ -144,6 +143,8 @@ const trainingSources = computed(() => modulesFor("TrainingSource"));
 // other two has ever been opened.
 const datasets = ref<DatasetSummary[]>([]);
 const labelsets = ref<LabelsetSummary[]>([]);
+// The same for training data, which decides whether a model can be trained.
+const trainingSets = ref<TrainingSet[]>([]);
 
 async function listDatasets(): Promise<DatasetSummary[]> {
   datasets.value = await getDatasets();
@@ -155,10 +156,16 @@ async function listLabelsets(): Promise<LabelsetSummary[]> {
   return labelsets.value;
 }
 
+async function listTrainingSets(): Promise<TrainingSet[]> {
+  trainingSets.value = await getTrainingSets();
+  return trainingSets.value;
+}
+
 // Everybody may make documents, labels and tasks; the platform lists each
 // person only their own.
 void listDatasets();
 void listLabelsets();
+if (trainingSources.value.length) void listTrainingSets();
 
 /** Why a task cannot be made yet, named precisely enough to act on. */
 const taskBlocked = computed(() => {
@@ -168,6 +175,16 @@ const taskBlocked = computed(() => {
   if (!missing.length) return undefined;
   return `A task needs documents and labels: add ${missing.join(" and ")} first.`;
 });
+
+/** Get annotations needs a task or documents to read; a model, training data. */
+const annotationsBlocked = computed(() =>
+  datasets.value.length ? undefined : "Training data is made from documents: add some in Documents first.",
+);
+const modelBlocked = computed(() =>
+  trainingSources.value.length && !trainingSets.value.length
+    ? "A model learns from training data: get annotations in Training data first."
+    : undefined,
+);
 
 const me = ref<number | undefined>();
 void signedInId().then((id) => (me.value = id));
@@ -191,24 +208,6 @@ const tasksTab = computed<RemovableTab>(() => withRemoval({
   openLabel: "See",
   empty: "No tasks yet. Make one and give it to somebody, or wait to be given one.",
 }, taskRemoval(() => me.value)));
-
-/** Only the signed-in person's: the platform signs each request for them. */
-const modelsTab = withRemoval({
-  id: "models",
-  label: "Models",
-  columns: [
-    { key: "name", label: "Name" },
-    { key: "model_type", label: "Type" },
-    { key: "status", label: "Status" },
-    { key: "accuracy", label: "Accuracy", align: "end" },
-  ],
-  list: getMlModels,
-  createLabel: "Train a model",
-  createTitle: "Train a model",
-  openable: true,
-  openLabel: "Open",
-  empty: "No models yet. Get annotations in the Training data tab, then train one on them.",
-}, modelRemoval);
 
 /**
  * The tab a workspace opens on: its tasks when it has any, else its models,
@@ -248,11 +247,20 @@ function modelEnv(row: Row): ResolveEnv {
   return { ...props.env, itemId: String((row as MlModelSummary).id) };
 }
 
-function accuracy(row: Row): string {
-  const value = (row as MlModelSummary).metrics?.accuracy;
-  return typeof value === "number" ? `${Math.round(value * 100)}%` : "–";
+/** A module's context in a window it can close: when it is finished, so is the window. */
+function closingEnv(done: () => void): ResolveEnv {
+  return { ...props.env, finished: done };
 }
 
+/** Where documents come from here, for a Documents tab with nothing in it. */
+const documentsEmpty = computed(() => {
+  if (sources.value.length) return "No documents yet. Everything else here is made from these.";
+  if (keepers.value.length) return "No documents yet. Search in Searches, then save the judgments you want with Get full text.";
+  return "No documents yet.";
+});
+
+// In the order the work goes: find or bring documents in, label them, train
+// on them, publish what was trained.
 const tabs = computed<RemovableTab[]>(() => {
   const out: RemovableTab[] = keepers.value.map((k) => searchesTab(k.node.id, searchLabel(k), rerunLabel(k.node.id)));
   if (storesDocuments.value) out.push(
@@ -268,17 +276,11 @@ const tabs = computed<RemovableTab[]>(() => {
       // No module brings documents in, so there is nothing to press.
       createLabel: sources.value.length ? "Add documents" : undefined,
       createTitle: "Add documents",
-      empty: "No documents yet. Everything else here is made from these.",
+      empty: documentsEmpty.value,
     }, datasetRemoval),
   );
 
-  if (trainingSources.value.length) out.push(withRemoval(trainingTab, trainingSetRemoval));
-  if (mlModules.value.length) out.push(modelsTab);
-  if (publishers.value.length) out.push(publicationsTab);
-
-  if (!taskModules.value.length) return out;
-
-  out.push(
+  if (taskModules.value.length) out.push(
     withRemoval({
       id: "labelsets",
       label: "Labels",
@@ -295,6 +297,11 @@ const tabs = computed<RemovableTab[]>(() => {
     tasksTab.value,
   );
 
+  if (trainingSources.value.length) {
+    out.push(withRemoval(trainingTab(listTrainingSets, annotationsBlocked.value), trainingSetRemoval));
+  }
+  if (mlModules.value.length) out.push(withRemoval(modelsTab(modelBlocked.value), modelRemoval));
+  if (publishers.value.length) out.push(publicationsTab);
   return out;
 });
 
@@ -332,6 +339,7 @@ function removed() {
   workspace.value?.reload();
   void listDatasets();
   void listLabelsets();
+  if (trainingSources.value.length) void listTrainingSets();
   emit("changed");
 }
 
@@ -340,6 +348,7 @@ function created() {
   uploadRevision.value++;
   void listDatasets();
   void listLabelsets();
+  if (trainingSources.value.length) void listTrainingSets();
   emit("changed");
 }
 </script>
@@ -425,11 +434,11 @@ function created() {
       {{ lastRun(item as KeptRequest) }}
     </template>
 
-    <!-- The ML workbench, whole: upload, train, try a model. Closing it
-         reloads the tab, so a model trained in there shows up here. -->
-    <template #create-models>
+    <!-- A new model: the wizard, then its training, then its page. Closing
+         reloads the tab, so the model shows up here. -->
+    <template #create-models="{ done }">
       <div v-for="m in mlModules" :key="m.node.id" class="pane">
-        <ModuleHost :env="env" :node="m.node" :manifest="m.manifest as Manifest" :revision="0" />
+        <ModuleHost :env="closingEnv(done)" :node="m.node" :manifest="m.manifest as Manifest" :revision="0" />
       </div>
     </template>
 
@@ -446,14 +455,20 @@ function created() {
       </div>
     </template>
 
+    <template #cell-models-model_type="{ item }">
+      {{ readable(item.model_type) }}
+    </template>
+    <template #cell-training-task_type="{ item }">
+      {{ readable(item.task_type) }}
+    </template>
     <template #cell-models-accuracy="{ item }">
       {{ accuracy(item) }}
     </template>
 
     <!-- Get annotations: training data from an annotation task or documents. -->
-    <template #create-training>
+    <template #create-training="{ done }">
       <div v-for="t in trainingSources" :key="t.node.id" class="pane">
-        <ModuleHost :env="env" :node="t.node" :manifest="t.manifest as Manifest" :revision="0" />
+        <ModuleHost :env="closingEnv(done)" :node="t.node" :manifest="t.manifest as Manifest" :revision="0" />
       </div>
     </template>
 
@@ -563,11 +578,5 @@ h3 {
   color: var(--accent-interactive);
   font-family: var(--font-mono);
   font-size: 0.85rem;
-}
-
-.steps {
-  display: flex;
-  gap: 0.4rem;
-  margin-bottom: 0.75rem;
 }
 </style>
