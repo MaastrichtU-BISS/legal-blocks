@@ -1,19 +1,16 @@
 <script setup lang="ts">
-// The student's ML workbench: models, training and prediction. What a model
-// learns from is made by Get annotations and listed in the Training data tab;
-// the wizard offers it when a model is created.
+// The student's ML workbench, opened one of two ways from the Models tab:
+// "Train a model" starts at the wizard and goes on to training and then the
+// model's page; opening a row starts at that model's page. The Models tab is
+// the list, so the builder's own ModelList is not shown.
 //
-// Annotation is left out on purpose. The platform has its own, and the
-// builder's AnnotationWorkspace is the one component that would call the
-// annotation operations, which the platform does not forward.
+// What a model learns from is made by Get annotations and listed in the
+// Training data tab; the wizard offers it. Annotation is left out on purpose:
+// the platform has its own, and the builder's AnnotationWorkspace would call
+// operations the platform does not forward.
 
-import { provide, ref } from "vue";
-import {
-  ModelCreateWizard,
-  ModelDetail,
-  ModelList,
-  TrainingMonitor,
-} from "vue-legal-ml-builder";
+import { onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
+import { ModelCreateWizard, ModelDetail, TrainingMonitor } from "vue-legal-ml-builder";
 import type { MLAdapter } from "vue-legal-ml-builder";
 
 const props = defineProps<{
@@ -21,6 +18,7 @@ const props = defineProps<{
   /** Opens straight at this model's page, where it can be tried. */
   modelId?: string;
 }>();
+const emit = defineEmits<{ close: [] }>();
 
 /**
  * The job each model was last started with. The wizard starts training itself
@@ -43,16 +41,38 @@ provide("vmlb:adapter", adapter);
 provide("vmlb:pollInterval", 3000);
 provide("vmlb:hideAnnotation", true);
 
-type View =
-  | { name: "models" }
-  | { name: "create"; datasetId?: string }
-  | { name: "train"; modelId: string }
-  | { name: "detail"; modelId: string };
+type View = { name: "create" } | { name: "train"; modelId: string } | { name: "detail"; modelId: string };
 
-const view = ref<View>(
-  props.modelId ? { name: "detail", modelId: props.modelId } : { name: "models" },
+const view = ref<View>(props.modelId ? { name: "detail", modelId: props.modelId } : { name: "create" });
+
+/** With one set of training data there is nothing to choose: it is picked already. */
+const onlyDataset = ref<string>();
+const ready = ref(!!props.modelId);
+onMounted(async () => {
+  if (props.modelId) return;
+  const sets = await adapter.listDatasets().catch(() => []);
+  if (sets.length === 1) onlyDataset.value = String(sets[0]!.id);
+  ready.value = true;
+});
+
+// The monitor shows a run finishing but never says so (its "complete" event
+// is declared and not emitted), so the model is asked instead, and its page
+// opens when it is done: that is where it can be tried.
+const FINISHED = new Set(["completed", "failed"]);
+let poll: ReturnType<typeof setInterval> | undefined;
+watch(
+  view,
+  (v) => {
+    clearInterval(poll);
+    if (v.name !== "train") return;
+    poll = setInterval(async () => {
+      const model = await adapter.getModel(v.modelId).catch(() => undefined);
+      if (model && FINISHED.has(String(model.status))) view.value = { name: "detail", modelId: v.modelId };
+    }, 3000);
+  },
+  { immediate: true },
 );
-
+onBeforeUnmount(() => clearInterval(poll));
 
 function idOf(item: unknown): string {
   return String((item as { id: string | number }).id);
@@ -61,26 +81,18 @@ function idOf(item: unknown): string {
 
 <template>
   <div class="vmlb-theme ml-workbench">
-    <ModelList
-      v-if="view.name === 'models'"
-      :adapter="adapter"
-      @create="view = { name: 'create' }"
-      @view="(m) => (view = { name: 'detail', modelId: idOf(m) })"
-      @train="(m) => (view = { name: 'train', modelId: idOf(m) })"
-    />
     <ModelCreateWizard
-      v-else-if="view.name === 'create'"
+      v-if="view.name === 'create' && ready"
       :adapter="adapter"
-      :dataset-id="view.datasetId"
+      :dataset-id="onlyDataset"
       @created="(m) => (view = { name: 'train', modelId: idOf(m) })"
-      @cancel="view = { name: 'models' }"
+      @cancel="emit('close')"
     />
     <TrainingMonitor
       v-else-if="view.name === 'train'"
       :adapter="adapter"
       :model-id="view.modelId"
       :job-id="jobs.get(view.modelId)"
-      @complete="view = { name: 'detail', modelId: (view as { modelId: string }).modelId }"
     />
     <ModelDetail
       v-else-if="view.name === 'detail'"

@@ -10,6 +10,8 @@ export const MLAdapter: Binding = {
     return {
       adapter: createSelfHostedAdapter({ apiUrl: "/api/services/ml" }),
       modelId: ctx.itemId,
+      // The wizard's Cancel closes the window it was opened in.
+      onClose: () => ctx.finished?.(),
     };
   },
   async output() {
