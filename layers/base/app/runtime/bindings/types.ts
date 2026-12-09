@@ -46,6 +46,8 @@ export interface BindingContext {
   itemId?: string;
   /** Called when a module reports it has nothing left to do. */
   finished?: () => void;
+  /** The types the blocks linked into this node put out, so it offers only what it is fed. */
+  arriving: string[];
   /** Resolves the value arriving on one of this node's input ports, along its link. */
   input(portName: string): Promise<unknown>;
   /** Re-runs the current view, after something changes its inputs. */

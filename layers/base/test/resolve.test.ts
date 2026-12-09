@@ -69,3 +69,15 @@ describe("contextFor", () => {
     expect(ctx.config.title).toBe("Find documents");
   });
 });
+
+describe("what arrives at a block", () => {
+  it("is what the blocks linked into it put out", () => {
+    const p = design(
+      [["import", "vue-legal-docs-import"], ["annotate", "legal-annotation-kit"], ["get", "legal-blocks-get-annotations"]],
+      [{ from: "annotate", to: "get" }],
+    );
+    const arriving = contextFor(env(p), "get").arriving;
+    expect(arriving).toContain("annotated-task@1");
+    expect(arriving).not.toContain("corpus@1");
+  });
+});

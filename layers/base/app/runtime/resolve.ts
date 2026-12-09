@@ -77,6 +77,15 @@ async function resolveInput(
   throw new Error(`nothing linked to "${nodeId}" produces what it reads on "${portName}"`);
 }
 
+function arrivingTypes(env: ResolveEnv, nodeId: string): string[] {
+  return linksOf(env.pipeline, env.registry)
+    .filter((l) => l.to === nodeId)
+    .flatMap((l) => {
+      const source = env.pipeline.nodes.find((n) => n.id === l.from);
+      return env.registry.modules[source?.module ?? ""]?.outputs?.map((o) => o.type) ?? [];
+    });
+}
+
 /** The context handed to a binding for one node. */
 export function contextFor(env: ResolveEnv, nodeId: string): BindingContext {
   const node = env.pipeline.nodes.find((n) => n.id === nodeId)!;
@@ -90,6 +99,7 @@ export function contextFor(env: ResolveEnv, nodeId: string): BindingContext {
     startPosition: env.startPosition,
     itemId: env.itemId,
     finished: env.finished,
+    arriving: arrivingTypes(env, nodeId),
     input: (portName) => resolveInput(env, nodeId, portName),
     refresh: env.refresh,
   };
