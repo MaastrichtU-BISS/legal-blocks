@@ -15,6 +15,7 @@ import {
   type DocumentTable,
   type TaskType,
 } from "../api";
+import { distinctTaskTypes } from "./taskTypes";
 
 const emit = defineEmits<{ sent: [] }>();
 
@@ -55,8 +56,8 @@ onMounted(async () => {
   try {
     const [docs, types] = await Promise.all([getDocumentTables(), getTaskTypes()]);
     tables.value = docs;
-    taskTypes.value = types;
-    for (const t of docs) chooseTask(t, types.find((x) => x.value === "classification")?.value ?? types[0]?.value ?? "");
+    taskTypes.value = distinctTaskTypes(types);
+    for (const t of docs) chooseTask(t, taskTypes.value.find((x) => x.value === "classification")?.value ?? taskTypes.value[0]?.value ?? "");
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   } finally {
