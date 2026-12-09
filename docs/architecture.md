@@ -295,10 +295,26 @@ Nobody owns it; three things collaborate, which is the contract working:
                            knows nothing about the application data model
 ```
 
-The tabs are **computed from the pipeline**, not fixed. No module that brings
-documents in, no "Add documents" button. Nothing speaking `annotated-task@1`, no
-Tasks tab and no Labels tab — a labelset with nothing to apply it to is
-furniture.
+The tabs are **computed from the design**, not fixed, and come in the order
+the work goes: Searches, Documents, Labels, Tasks, Training data, Models,
+Publications. No module that brings documents in, no "Add documents" button.
+Nothing speaking `annotated-task@1`, no Tasks tab and no Labels tab — a labelset
+with nothing to apply it to is furniture.
+
+**One way to do each thing.** Each action lives in exactly one tab:
+
+- An open task offers the modules that work *on* it (Annotate, Agreement
+  metrics). Get annotations reads tasks too, but it is an adapter with its own
+  tab, so it is not repeated there.
+- Get annotations (the Training data tab) shows a source only when the design
+  links it in: "From your annotation tasks" when an annotation block feeds it,
+  "From your documents" when a documents block does. A binding learns this from
+  `ctx.arriving`, the types the blocks linked into its node put out. Its window
+  closes once a table is made.
+- Train a model (the Models tab) opens the builder's wizard directly — the tab
+  is the list, so the builder's ModelList is never shown. The only training
+  data is picked already; a finished run opens the model's page, where it can
+  be tried. It is greyed out, with the reason, until there is training data.
 
 ---
 
@@ -494,7 +510,7 @@ train or predict, so the platform creates none: a student's datasets and
 models are theirs by token, not by project. Annotation inside the builder
 would need one, and stays hidden — the platform has its own.
 
-## Designs are drawn, exports are ordered
+## Designs are drawn, exports keep the links
 
 In the composer a design is blocks where they were dropped (`node.position`)
 and the links the person drew (`pipeline.links`). Every check reads the links:
@@ -502,16 +518,14 @@ a link fits when the source's output is something the target's required input
 accepts (`feeds`, `accepts` in `links.ts`); a link that does not fit names the
 adapter that would make it (`adaptersBetween`, over modules with `role:
 "adapter"`); a block with a required input and nothing linked into it names
-what would feed it; and a pipeline's links must make one line. In a database
-platform an input may take several links (Annotate fed by an import and by Get
-full text); a pipeline runs as one line, so there it may not. `notReady`
-lists all of it, the composer shows it after the first try to export, and the
-export endpoint refuses with the same words.
+what would feed it. An input may take several links (Annotate fed by an import
+and by Get full text). `notReady` lists all of it, the composer shows it after
+the first try to export, and the export endpoint refuses with the same words.
 
-`forExport` turns a ready design into what the platform reads: a pipeline's
-nodes in the order their links run, and no links or positions. The platform
-has not changed: it still runs a pipeline front to back. A design without
-`links` (an old one, or one written by hand) is read the old way, by order.
+`forExport` turns a ready design into what the platform reads: its blocks and
+links, without where they sat on the board. The platform reads every input
+along its links (`resolve.ts`). A design without `links` (an old one, or one
+written by hand) gets each block linked from the first one that can feed it.
 
 ## Publishing to Zenodo
 
@@ -677,20 +691,22 @@ LEGAL_BLOCKS_IAA_URL=http://localhost:8080 npm run dev:platform
 ## Where things live
 
 ```
-  packages/manifest/     the contract: Kind, ports, validation, secrets
+  packages/manifest/     the contract: ports, links, validation, secrets
   packages/db/           schema, queries; resources/ is one file per noun
   packages/export/       the zip an export is — compose, readme, options
   layers/base/app/
     runtime/
-      resolve.ts         a step's input is the step before it
+      resolve.ts         a block's input is whatever is linked into it
       ModuleHost.vue     mounts one module, names none
       bindings/          one file per host contract, + index
-      workspace/           the workspace shell; OpenTask is a task, open
+    workspace/           the tabs, one file each; OpenTask is a task, open
+    getannotations/      Get annotations: from tasks, from documents
+    ml/                  the ML builder, as one window
     sources/             adapters onto packages' own source interfaces
     modules/             the import map
     api/                 every call the frontend makes, by subject
   apps/composer/
-    components/          palette, flow, ring, card, settings
+    components/          landing, board, blocks, links, palette, settings
     composables/         usePlatformDraft — every rule about what may go in
   apps/platform/         run one; server/api is the data API
   registry/              module manifests + index.ts
