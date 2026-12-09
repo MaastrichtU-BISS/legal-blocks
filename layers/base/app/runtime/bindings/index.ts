@@ -9,7 +9,9 @@
 // existing contract needs nothing here; a new contract needs one file.
 
 import { AnnotationSource } from "./annotation";
-import { DocumentImport, DocumentPassthrough, DocumentSearch } from "./documents";
+import { DocumentImport } from "./documentImport";
+import { DocumentSearch } from "./documentSearch";
+import { DocumentPassthrough } from "./documentView";
 import { FullText } from "./fulltext";
 import { MetricsSource } from "./metrics";
 import { MLAdapter } from "./ml";

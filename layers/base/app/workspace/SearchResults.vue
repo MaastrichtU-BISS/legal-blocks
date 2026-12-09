@@ -7,7 +7,8 @@ import { computed, onMounted, ref, watch } from "vue";
 import ModuleHost from "../runtime/ModuleHost.vue";
 import type { ResolveEnv } from "../runtime/resolve";
 import type { Manifest, Node } from "@legal-blocks/manifest";
-import { hasResults, rerunSearch, searchesRun } from "../runtime/bindings/documents";
+import { rerunSearch } from "../runtime/bindings/documentSearch";
+import { hasResults, searchesRun } from "../runtime/bindings/searchResults";
 import { requestRan, type KeptRequest } from "../api";
 
 const props = defineProps<{

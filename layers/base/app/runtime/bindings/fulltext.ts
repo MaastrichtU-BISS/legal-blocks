@@ -2,7 +2,7 @@
 // judgments, with their text, as a dataset that tasks are made from.
 
 import { createDataset, fetchFullText } from "../../api";
-import { latestSearchResults } from "./documents";
+import { latestSearchResults } from "./searchResults";
 import type { Binding, BindingContext, CorpusValue, ResultNode } from "./types";
 
 function found(nodes: ResultNode[]) {
