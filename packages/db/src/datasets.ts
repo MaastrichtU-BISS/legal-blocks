@@ -1,8 +1,8 @@
 // Datasets: the documents everything else is made from.
 
-import type { Handle } from "../db.js";
-import { transaction } from "../db.js";
-import type { Document } from "../model.js";
+import type { Handle } from "./db.js";
+import { transaction } from "./db.js";
+import type { Document } from "./model.js";
 
 
 /** One row of the datasets tab. */

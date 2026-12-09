@@ -16,11 +16,11 @@
 // expects: ls_id is a Label Studio identifier this platform never had, and
 // html_metadata belongs to an import path this platform does not have either.
 
-import type { Handle } from "./db.js";
-import { documentTags, spans } from "./assignments/index.js";
-import type { Label } from "./model.js";
-import { taskDocuments } from "./metrics.js";
-import { task } from "./tasks.js";
+import type { Handle } from "../db.js";
+import { documentTags, spans } from "../assignments/index.js";
+import type { Label } from "../model.js";
+import { taskDocuments } from "./agreement.js";
+import { task } from "./sync.js";
 
 export interface ExportAnnotation {
   start: number;

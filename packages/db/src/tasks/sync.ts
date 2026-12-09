@@ -1,6 +1,7 @@
-import type { Handle } from "./db.js";
-import { NotFoundError, transaction } from "./db.js";
-import type { Document, Label, Task, TaskConfig } from "./model.js";
+import type { Handle } from "../db.js";
+import { NotFoundError, transaction } from "../db.js";
+import { parseList } from "../json.js";
+import type { Document, Label, Task, TaskConfig } from "../model.js";
 
 /** Supplies label colours when the settings give only names. */
 const PALETTE = [
@@ -143,17 +144,7 @@ export function task(db: Handle, taskId: number): Task {
     labelset: {
       name: row.ls_name ?? "",
       desc: row.ls_desc ?? "",
-      labels: parseLabels(row.ls_labels),
+      labels: parseList<Label>(row.ls_labels),
     },
   };
-}
-
-function parseLabels(raw: string | null): Label[] {
-  if (!raw) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Label[]) : [];
-  } catch {
-    return [];
-  }
 }

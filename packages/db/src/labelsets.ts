@@ -6,9 +6,10 @@
 // worth supporting, since comparing those is the point of a lot of annotation
 // work.
 
-import type { Handle } from "../db.js";
-import { transaction } from "../db.js";
-import type { Label } from "../model.js";
+import type { Handle } from "./db.js";
+import { transaction } from "./db.js";
+import { parseJSON } from "./json.js";
+import type { Label } from "./model.js";
 
 const PALETTE = [
   "#2563eb",
@@ -84,15 +85,6 @@ export function createLabelset(
       .run(ownerId, name.trim(), desc, JSON.stringify(filled));
     return Number(res.lastInsertRowid);
   });
-}
-
-function parseJSON<T>(raw: string | null, fallback: T): T {
-  if (!raw) return fallback;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
 }
 
 /**

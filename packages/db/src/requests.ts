@@ -4,7 +4,7 @@
 // straight from the page. So the platform keeps only the question, and running
 // it again gets whatever is current. See Port.keep in the manifest package.
 
-import type { Handle } from "../db.js";
+import type { Handle } from "./db.js";
 
 /**
  * Added to databases made before kept requests existed, as well as new ones:

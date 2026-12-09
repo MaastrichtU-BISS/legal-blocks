@@ -4,7 +4,7 @@
 import type { Handle } from "../db.js";
 import { NotFoundError } from "../db.js";
 import type { Bundle, DocumentAnnotation, DocumentRelation, Relation, SpanAnnotation } from "../model.js";
-import { parseLabels } from "./labels.js";
+import { parseList } from "../json.js";
 
 /** One queue position: the document and everything on it. */
 export function bundle(db: Handle, assignmentId: number): Bundle {
@@ -80,7 +80,7 @@ export function spans(db: Handle, assignmentId: number): SpanAnnotation[] {
   for (const r of relRows) {
     const i = byId.get(r.from_span_id);
     if (i === undefined) continue;
-    const rel: Relation = { to: r.to_span_id, direction: r.direction, labels: parseLabels(r.labels) };
+    const rel: Relation = { to: r.to_span_id, direction: r.direction, labels: parseList<string>(r.labels) };
     out[i]!.relations.push(rel);
   }
   return out;
@@ -109,7 +109,7 @@ function documentRelations(db: Handle, assignmentId: number): DocumentRelation[]
        WHERE r.from_assignment_id = ?`,
     )
     .all(assignmentId) as { name: string; labels: string }[];
-  return rows.map((r) => ({ to: r.name, labels: parseLabels(r.labels) }));
+  return rows.map((r) => ({ to: r.name, labels: parseList<string>(r.labels) }));
 }
 
 /**
@@ -126,5 +126,5 @@ export function incomingRelations(db: Handle, assignmentId: number): DocumentRel
        WHERE r.to_assignment_id = ?`,
     )
     .all(assignmentId) as { name: string; labels: string }[];
-  return rows.map((r) => ({ to: r.name, labels: parseLabels(r.labels) }));
+  return rows.map((r) => ({ to: r.name, labels: parseList<string>(r.labels) }));
 }

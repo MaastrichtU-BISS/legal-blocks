@@ -5,16 +5,16 @@
 // back, instead of the whole task being loaded so it can be narrowed
 // client-side.
 
-import type { Handle } from "./db.js";
+import type { Handle } from "../db.js";
 import type {
   AnnotationFilters,
   Document,
   IaaAnnotation,
   IaaInput,
   RichAnnotation,
-} from "./model.js";
-import { documentTags, spans } from "./assignments/index.js";
-import { task } from "./tasks.js";
+} from "../model.js";
+import { documentTags, spans } from "../assignments/index.js";
+import { task } from "./sync.js";
 
 /** One annotator surfaced for the metrics UI. */
 export interface TaskAnnotator {

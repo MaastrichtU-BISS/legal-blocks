@@ -14,7 +14,7 @@
 import Database from "better-sqlite3";
 import type { Database as Handle } from "better-sqlite3";
 import { SCHEMA } from "./schema.js";
-import { REQUESTS_TABLE } from "./resources/requests.js";
+import { REQUESTS_TABLE } from "./requests.js";
 
 /** Thrown when a requested row does not exist. */
 export class NotFoundError extends Error {
