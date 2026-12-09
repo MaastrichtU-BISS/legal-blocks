@@ -6,7 +6,7 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { buildRegistry, type Registry } from "./manifest.js";
+import { buildRegistry, type Registry } from "./registry.js";
 
 /**
  * Loads every *.module.json in `dir` as a module, plus adapters.json.

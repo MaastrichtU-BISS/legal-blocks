@@ -4,8 +4,9 @@
 // drew. A link fits when that output is something the input reads. When it
 // does not, an adapter block may convert one into the other.
 
-import type { Manifest, Port, Registry } from "./manifest.js";
-import { canConnect } from "./manifest.js";
+import type { Manifest } from "./manifest.js";
+import type { Port } from "./port.js";
+import { canConnect, type Registry } from "./registry.js";
 import type { Link, Pipeline } from "./pipeline.js";
 
 /** The input a block cannot work without, if any. */

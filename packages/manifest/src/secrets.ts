@@ -5,8 +5,8 @@
 // export that has to be handled carefully. Mixing them would mean neither
 // could be treated simply.
 
-import type { Registry } from "./manifest.js";
-import { fieldShown, isSecret } from "./manifest.js";
+import { fieldShown, isSecret } from "./config.js";
+import type { Registry } from "./registry.js";
 import type { Pipeline } from "./pipeline.js";
 
 /** Credentials a platform needs, keyed by node id and then by config key. */

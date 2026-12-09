@@ -2,7 +2,8 @@
 // composing can act on. The composer disables Export while this is not empty,
 // and the export endpoint refuses with the same list.
 
-import type { Manifest, Registry } from "./manifest.js";
+import type { Manifest } from "./manifest.js";
+import type { Registry } from "./registry.js";
 import type { Node, Pipeline } from "./pipeline.js";
 import { requiresLogin } from "./pipeline.js";
 import { chainProblems } from "./chain.js";

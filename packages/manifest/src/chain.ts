@@ -5,7 +5,7 @@
 // think on than one that refuses each move. So this is asked of whatever the
 // board holds, and says, where it can, which adapter would fix a link.
 
-import type { Registry } from "./manifest.js";
+import type { Registry } from "./registry.js";
 import type { Pipeline } from "./pipeline.js";
 import { adaptersBetween, feeds, inputOf, linksOf } from "./links.js";
 import { nounFor } from "./nouns.js";

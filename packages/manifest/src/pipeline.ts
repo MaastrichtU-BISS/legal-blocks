@@ -6,7 +6,8 @@
 // node a `position` on the board. Export keeps the links and drops the
 // positions (see links.ts).
 
-import type { Manifest, Registry } from "./manifest.js";
+import type { Manifest } from "./manifest.js";
+import type { Registry } from "./registry.js";
 
 /**
  * One instance of a module in a pipeline. Two annotate steps in the same
