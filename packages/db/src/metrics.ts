@@ -13,7 +13,7 @@ import type {
   IaaInput,
   RichAnnotation,
 } from "./model.js";
-import { documentTags, spans } from "./assignments.js";
+import { documentTags, spans } from "./assignments/index.js";
 import { task } from "./tasks.js";
 
 /** One annotator surfaced for the metrics UI. */

@@ -17,7 +17,7 @@
 // html_metadata belongs to an import path this platform does not have either.
 
 import type { Handle } from "./db.js";
-import { documentTags, spans } from "./assignments.js";
+import { documentTags, spans } from "./assignments/index.js";
 import type { Label } from "./model.js";
 import { taskDocuments } from "./metrics.js";
 import { task } from "./tasks.js";

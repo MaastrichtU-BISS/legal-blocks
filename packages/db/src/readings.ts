@@ -6,7 +6,7 @@
 // is nothing to mark, and only the assignment's status tells which.
 
 import type { Handle } from "./db.js";
-import { documentTags, spans } from "./assignments.js";
+import { documentTags, spans } from "./assignments/index.js";
 import { taskDocuments } from "./metrics.js";
 import { task } from "./tasks.js";
 
