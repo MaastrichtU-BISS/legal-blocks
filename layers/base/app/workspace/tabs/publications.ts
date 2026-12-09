@@ -1,10 +1,10 @@
 // The Publications tab: everything published to Zenodo from this platform,
 // anyone's, newest first. "Publish" opens the publishing module.
 
-import type { WorkspaceTab } from "vue-legal-workspace";
-import { getPublications, type PublicationSummary } from "../api";
+import { getPublications, type PublicationSummary } from "../../api";
+import type { Tab } from "./tab";
 
-export const publicationsTab: WorkspaceTab = {
+export const publicationsTab: Tab = {
   id: "publications",
   label: "Publications",
   columns: [

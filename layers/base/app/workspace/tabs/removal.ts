@@ -3,10 +3,10 @@
 // vue-legal-workspace has no notion of removing. A tab that allows it gains
 // one more column, filled through that column's cell slot with the shared
 // RemoveButton, so neither the package nor the button knows what the rows are.
-// What a removal does is this file's callers' business: one function to call,
-// and one phrase saying what else goes.
+// Each tab's file says what removing one of its rows means.
 
-import type { Column, Row, WorkspaceTab } from "vue-legal-workspace";
+import type { Column, Row } from "vue-legal-workspace";
+import type { Tab } from "./tab";
 
 export const REMOVE_COLUMN = "remove";
 
@@ -21,12 +21,16 @@ export interface Removal<T = Row> {
   remove(row: T): Promise<void>;
 }
 
-export interface RemovableTab extends WorkspaceTab {
-  removal?: Removal;
-}
-
 const removeColumn: Column = { key: REMOVE_COLUMN, label: "", align: "end" };
 
-export function withRemoval<T>(tab: WorkspaceTab, removal: Removal<T>): RemovableTab {
+export function withRemoval<T>(tab: Tab, removal: Removal<T>): Tab {
   return { ...tab, columns: [...tab.columns, removeColumn], removal: removal as unknown as Removal };
+}
+
+/** "Remove the task first", for a row other things still use. */
+export function usedBy(tasks: number, what: string): string | undefined {
+  if (tasks === 0) return undefined;
+  return tasks === 1
+    ? `A task uses ${what}. Remove the task first.`
+    : `${tasks} tasks use ${what}. Remove those tasks first.`;
 }

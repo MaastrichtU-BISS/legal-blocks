@@ -39,7 +39,7 @@ watch(annotator, (id) => {
 });
 
 /** The current identity's address, so they can add themselves to a task. */
-const me = computed(
+const myEmail = computed(
   () => props.account?.email ?? users.value.find((u) => u.id === annotator.value)?.email,
 );
 
@@ -87,9 +87,7 @@ const env = computed<ResolveEnv>(() => ({
     <PlatformWorkspace
       :key="testMode ? annotator : 0"
       :env="env"
-      :pipeline="pipeline"
-      :registry="registry"
-      :me="me"
+      :my-email="myEmail"
       @changed="loadUsers()"
     />
   </div>

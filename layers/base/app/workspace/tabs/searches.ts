@@ -3,13 +3,14 @@
 // and hands what it finds now to the blocks after it; nothing found is stored.
 
 import type { Row } from "vue-legal-workspace";
-import { getKeptRequests, removeRequest, type KeptRequest } from "../api";
-import { describeSearch } from "../runtime/bindings/searchQuery";
-import { withRemoval, type RemovableTab } from "./removal";
+import { getKeptRequests, removeRequest, type KeptRequest } from "../../api";
+import { describeSearch } from "../../runtime/bindings/searchQuery";
+import { withRemoval } from "./removal";
+import type { Tab } from "./tab";
 
 export const searchesTabId = (nodeId: string) => `kept-${nodeId}`;
 
-export function searchesTab(nodeId: string, label: string, openLabel: string): RemovableTab {
+export function searchesTab(nodeId: string, label: string, openLabel: string): Tab {
   return withRemoval<KeptRequest>(
     {
       id: searchesTabId(nodeId),
@@ -27,7 +28,7 @@ export function searchesTab(nodeId: string, label: string, openLabel: string): R
       openable: true,
       openLabel,
       empty: "No searches yet. Each search you run is kept here, so you can run it again later.",
-    } as RemovableTab,
+    },
     {
       name: (r) => searchName(r),
       remove: (r) => removeRequest(r.id),

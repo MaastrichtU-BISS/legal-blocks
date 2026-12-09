@@ -2,6 +2,7 @@
 
 import type { CorpusDocument } from "../types";
 import { json, post, remove } from "./http";
+import type { User } from "./platform";
 
 export interface Label {
   name: string;
