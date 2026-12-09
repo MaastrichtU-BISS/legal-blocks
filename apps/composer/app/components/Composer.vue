@@ -2,166 +2,88 @@
 // The composer: pick modules, arrange them, export.
 //
 // This file is the shell. What may go into a platform lives in
-// usePlatformDraft; how it looks lives in the components beside it. Keeping the
-// rules out of the screens is what makes them followable by reading: "can this
-// module be added" is a question about a platform, not about a column.
+// usePlatformDraft; how it looks lives in the components it composes. Keeping
+// the rules out of the screens is what makes them followable by reading: "can
+// this module be added" is a question about a platform, not about a column.
 
-import { computed, onBeforeUnmount, onMounted, provide, ref, toRef } from "vue";
-import ConfigForm from "./ConfigForm.vue";
-import ModulePalette from "./ModulePalette.vue";
-import Board from "./board/Board.vue";
-import BlueprintModal from "./BlueprintModal.vue";
-import { usePlatformDraft, type Point } from "../composables/usePlatformDraft";
-import { BLOCK_LOOK, blockLook } from "../composables/blockLook";
-import ThemeToggle from "@base/components/ThemeToggle.vue";
-import { exportPipeline } from "@base/api";
+import { computed, provide, ref, toRef } from "vue";
 import type { Link, Manifest, Registry } from "@legal-blocks/manifest";
-import { fieldShown } from "@legal-blocks/manifest";
+import { BLOCK_LOOK, blockLook } from "../composables/blockLook";
+import { useExport } from "../composables/useExport";
+import { useKeys } from "../composables/useKeys";
+import { usePlatformDraft, type Point } from "../composables/usePlatformDraft";
+import BlueprintModal from "./BlueprintModal.vue";
+import Board from "./board/Board.vue";
+import ComposerHeader from "./ComposerHeader.vue";
+import ExportProblems from "./ExportProblems.vue";
+import ModulePalette from "./ModulePalette.vue";
+import StepSettings from "./StepSettings.vue";
 
 const props = defineProps<{ registry: Registry; initialName?: string }>();
+const emit = defineEmits<{ back: []; docs: [] }>();
 
 const look = computed(() => blockLook(props.registry));
 provide(BLOCK_LOOK, { colourOf: (id) => look.value.colourOf(id), studsOf: (t) => look.value.studsOf(t) });
 
-const emit = defineEmits<{ back: []; docs: [] }>();
-
-const {
-  pipeline,
-  selected,
-  problem,
-  steps,
-  links,
-  signInAt,
-  missing,
-  fits,
-  adaptersFor,
-  onBoard,
-  insert,
-  moveTo,
-  remove,
-  connect,
-  disconnect,
-  insertBetween,
-  adopt,
-  startOver,
-} = usePlatformDraft(toRef(props, "registry"));
-
+const draft = usePlatformDraft(toRef(props, "registry"));
+const { pipeline, selected, problem, steps, links, signInAt, missing } = draft;
 if (props.initialName) pipeline.value.name = props.initialName;
 
-const status = ref("");
-const blueprint = ref(false);
+const exporting = useExport(pipeline, missing, problem);
+
+const modules = computed(() => Object.values(props.registry.modules).sort((a, b) => a.name.localeCompare(b.name)));
+const selectedStep = computed(() => steps.value.find((s) => s.node.id === selected.value));
+
+const blueprintOpen = ref(false);
 
 /** The blueprint's picks become the board, after asking if that replaces work. */
-function fromBlueprint(chosen: Manifest[], login: boolean, links: Link[], at: Map<string, Point>) {
-  if ((steps.value.length || pipeline.value.login) && !confirm("Replace what is on the board with this design?")) return;
-  adopt(chosen, login, links, at);
-  triedExport.value = false;
-  blueprint.value = false;
+function fromBlueprint(chosen: Manifest[], login: boolean, chosenLinks: Link[], at: Map<string, Point>) {
+  const replacing = steps.value.length > 0 || pipeline.value.login;
+  if (replacing && !confirm("Replace what is on the board with this design?")) return;
+  draft.adopt(chosen, login, chosenLinks, at);
+  exporting.reset();
+  blueprintOpen.value = false;
 }
 
-/**
- * Whether to show what keeps the board from exporting. Not while arranging:
- * a half-built board is not a mistake. From the first try to export until
- * everything joins up again, it is shown and kept current.
- */
-const triedExport = ref(false);
-const showMissing = computed(() => triedExport.value && missing.value.length > 0);
+function addLogin(at: Point) {
+  pipeline.value.login = true;
+  signInAt.value = at;
+}
 
-// Keyboard shortcuts for the composer shell.
-function onKey(e: KeyboardEvent) {
-  const target = e.target as HTMLElement | null;
-  if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) return;
+useKeys((e) => {
   if (e.key === "Escape") {
     selected.value = null;
     e.preventDefault();
-    return;
   }
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "e") {
-    if (steps.value.length > 0) {
-      doExport();
-      e.preventDefault();
-    }
-    return;
+  const exportShortcut = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "e";
+  if (exportShortcut && steps.value.length > 0) {
+    void exporting.run();
+    e.preventDefault();
   }
-}
-
-onMounted(() => window.addEventListener("keydown", onKey));
-onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
-
-const modules = computed(() =>
-  Object.values(props.registry.modules).sort((a, b) => a.name.localeCompare(b.name)),
-);
-
-const selectedStep = computed(() => steps.value.find((s) => s.node.id === selected.value));
-
-/**
- * The step's settings, without the ones its other choices have ruled out —
- * the template picker only in guided mode, say.
- */
-const settingsFields = computed(() => {
-  const all = selectedStep.value?.manifest?.config ?? [];
-  const config = selectedStep.value?.node.config ?? {};
-  return all.filter((f) => fieldShown(f, all, config));
 });
-
-async function doExport() {
-  problem.value = "";
-  triedExport.value = true;
-  if (missing.value.length) {
-    status.value = "";
-    return;
-  }
-  status.value = "Building…";
-  try {
-    await exportPipeline(pipeline.value);
-    status.value = "Downloaded.";
-  } catch (e) {
-    problem.value = e instanceof Error ? e.message : String(e);
-    status.value = "";
-  }
-}
 </script>
 
 <template>
   <div class="app lb-ui">
-    <header>
-      <nav class="top-nav">
-        <button class="nav-link" @click="emit('back')">Projects</button>
-        <button class="nav-link" @click="emit('docs')">Docs</button>
-      </nav>
-      <span class="platform-name">{{ pipeline.name || "Untitled platform" }}</span>
-
-      <div class="row modes">
-        <button @click="startOver">Start over</button>
-      </div>
-
-      <div class="row">
-        <span v-if="status" class="muted">{{ status }}</span>
-        <button
-          class="primary"
-          :disabled="steps.length === 0"
-          @click="doExport"
-        >
-          Export platform
-        </button>
-        <ThemeToggle />
-      </div>
-    </header>
-
-    <p v-if="problem" class="error pad">{{ problem }}</p>
-    <div v-if="showMissing" class="error pad missing" role="alert">
-      <p class="missing-head">Not ready to export yet:</p>
-      <p v-for="m in missing" :key="m">{{ m }}</p>
-    </div>
+    <ComposerHeader
+      :name="pipeline.name"
+      :status="exporting.status.value"
+      :can-export="steps.length > 0"
+      @back="emit('back')"
+      @docs="emit('docs')"
+      @start-over="draft.startOver"
+      @export="exporting.run"
+    />
+    <ExportProblems :problem="problem" :missing="exporting.showMissing.value ? missing : []" />
 
     <div class="columns">
       <ModulePalette
         :modules="modules"
         :login="!!pipeline.login"
-        :on-board="onBoard"
-        @add="insert"
+        :on-board="draft.onBoard"
+        @add="draft.insert"
         @add-login="pipeline.login = true"
-        @blueprint="blueprint = true"
+        @blueprint="blueprintOpen = true"
       />
 
       <Board
@@ -170,38 +92,23 @@ async function doExport() {
         :selected="selected"
         :login="!!pipeline.login"
         :sign-in-at="signInAt"
-        :fits="fits"
-        :adapters-for="adaptersFor"
-        @insert="(id, at) => insert(registry.modules[id]!, at)"
-        @move="moveTo"
-        @connect="connect"
-        @disconnect="disconnect"
-        @insert-between="insertBetween"
-        @add-login="(at) => { pipeline.login = true; signInAt = at; }"
+        :fits="draft.fits"
+        :adapters-for="draft.adaptersFor"
+        @insert="(id, at) => draft.insert(registry.modules[id]!, at)"
+        @move="draft.moveTo"
+        @connect="draft.connect"
+        @disconnect="draft.disconnect"
+        @insert-between="draft.insertBetween"
+        @add-login="addLogin"
         @move-login="signInAt = $event"
         @remove-login="pipeline.login = false"
         @select="selected = $event"
-        @remove="remove"
+        @remove="draft.remove"
       />
 
-      <section class="settings">
-        <h2>Settings</h2>
-        <template v-if="selectedStep?.manifest">
-          <label class="field">
-            <span>Step name</span>
-            <input v-model="selectedStep.node.label" />
-          </label>
-          <!-- ConfigForm says so itself when there is nothing to show. -->
-          <ConfigForm
-            :fields="settingsFields"
-            :model-value="selectedStep.node.config ?? {}"
-            @update:model-value="selectedStep.node.config = $event"
-          />
-        </template>
-        <p v-else class="muted small">Select a step to configure it.</p>
-      </section>
+      <StepSettings :step="selectedStep" />
     </div>
-    <BlueprintModal v-if="blueprint" :registry="registry" @close="blueprint = false" @choose="fromBlueprint" />
+    <BlueprintModal v-if="blueprintOpen" :registry="registry" @close="blueprintOpen = false" @choose="fromBlueprint" />
   </div>
 </template>
 
@@ -215,67 +122,6 @@ async function doExport() {
   color: var(--ink);
 }
 
-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md, 1rem);
-  padding: var(--space-sm, 0.6rem) var(--space-md, 1rem);
-  border-bottom: 1px solid var(--rule);
-  background: var(--surface);
-  flex-wrap: wrap;
-}
-
-.top-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs, 4px);
-}
-
-.top-nav .nav-link {
-  background: transparent;
-  border: 0;
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 13px;
-  color: var(--ink);
-  cursor: pointer;
-  padding: 8px;
-  border-radius: var(--radius-sm, 8px);
-  box-shadow: none;
-}
-
-.top-nav .nav-link:hover {
-  background: var(--ground);
-  color: var(--accent-interactive);
-}
-
-header strong {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 18px;
-  color: var(--ink);
-}
-
-.platform-name {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 16px;
-  color: var(--ink);
-}
-
-.modes {
-  margin-left: auto;
-  font-family: var(--font-body);
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.modes button {
-  padding: 8px 12px;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
 .columns {
   display: grid;
   grid-template-columns: 20rem 1fr 20rem;
@@ -287,66 +133,5 @@ header strong {
   .columns {
     grid-template-columns: 1fr;
   }
-  .settings {
-    border-left: 0;
-    border-top: 1px solid var(--rule);
-  }
-}
-
-.settings {
-  padding: var(--space-md, 1rem);
-  overflow: auto;
-}
-
-.settings {
-  background: var(--surface);
-  border-left: 1px solid var(--rule);
-}
-
-h2 {
-  font-family: var(--font-body);
-  font-size: 13px;
-  color: var(--muted);
-  margin: 0 0 var(--space-md, 0.8rem);
-  font-weight: 600;
-}
-
-.empty {
-  max-width: 26rem;
-  line-height: 1.5;
-  align-self: flex-start;
-  color: var(--muted);
-}
-
-.field {
-  display: block;
-  margin-bottom: var(--space-md, 0.9rem);
-}
-
-.field span {
-  display: block;
-  margin-bottom: var(--space-xs, 0.25rem);
-  font-weight: 600;
-  font-family: var(--font-body);
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.small {
-  font-size: 0.9em;
-}
-
-.missing {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-
-.missing p {
-  margin: 0;
-}
-
-.missing-head {
-  font-weight: 600;
 }
 </style>

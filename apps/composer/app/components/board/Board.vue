@@ -13,9 +13,9 @@ import type { Link, Manifest } from "@legal-blocks/manifest";
 import { inputOf } from "@legal-blocks/manifest";
 import { CARD_H, CARD_W, heightOf, inPoint, outPoint } from "../../composables/board/canvasGeometry";
 import { isSignIn, signInStep } from "../../composables/board/signIn";
-import { useBoardKeys } from "../../composables/board/useBoardKeys";
 import { useConnecting } from "../../composables/board/useConnecting";
 import { usePaletteDrop } from "../../composables/board/usePaletteDrop";
+import { useKeys } from "../../composables/useKeys";
 import type { Point, Step } from "../../composables/usePlatformDraft";
 import BoardNotice from "./BoardNotice.vue";
 import type { InputState } from "./CanvasBlock.vue";
@@ -110,7 +110,11 @@ function removeSelectedLink(): boolean {
   return true;
 }
 
-useBoardKeys({ escape: clear, remove: removeSelectedLink });
+useKeys((e) => {
+  if (e.key === "Escape") clear();
+  // Only swallowed when it removed something, so Backspace still navigates otherwise.
+  if ((e.key === "Delete" || e.key === "Backspace") && removeSelectedLink()) e.preventDefault();
+});
 
 /** How an input dot looks while an arrow is being drawn. */
 function inputState(id: string): InputState {
