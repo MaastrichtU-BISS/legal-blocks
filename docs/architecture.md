@@ -691,28 +691,40 @@ LEGAL_BLOCKS_IAA_URL=http://localhost:8080 npm run dev:platform
 ## Where things live
 
 ```
-  packages/manifest/     the contract: ports, links, validation, secrets
-  packages/db/           schema, queries; resources/ is one file per noun
+  packages/manifest/src/ port, config, manifest, roles, registry: one each
+  packages/db/src/       one file or folder per subject
+    assignments/         an annotator's queue, and reading and saving one
+    tasks/               making, listing, progress, agreement, readings, export
+    json.ts              reading a JSON column back
   packages/export/       the zip an export is — compose, readme, options
   layers/base/app/
     runtime/
       resolve.ts         a block's input is whatever is linked into it
       ModuleHost.vue     mounts one module, names none
       bindings/          one file per host contract, + index
-    workspace/           the tabs, one file each; OpenTask is a task, open
+                         searchResults.ts: what searches found, held on the page
+    workspace/
+      design.ts          what the design holds: keepers, sources, task modules
+      tabs/              one file per tab, each with its removal rule
+      PlatformWorkspace  composition only; panes, forms and chips beside it
     getannotations/      Get annotations: from tasks, from documents
     ml/                  the ML builder, as one window
     sources/             adapters onto packages' own source interfaces
     modules/             the import map
     api/                 every call the frontend makes, by subject
-  apps/composer/
-    components/          landing, board, blocks, links, palette, settings
-    composables/         usePlatformDraft — every rule about what may go in
-  apps/platform/         run one; server/api is the data API
+  apps/composer/app/
+    components/          Composer (a shell), its header, settings, landing
+      board/             the canvas, blocks, links, hints
+    composables/
+      usePlatformDraft   every rule about what may go in
+      useExport          exporting, and what is still missing
+      board/             dragging, connecting, palette drops, Sign-in
+      blueprint/         the module graph, picks, and laying a pick out
+  apps/platform/server/  api/ is the data API; utils/ one subject a file
   registry/              module manifests + index.ts
 ```
 
-Nothing here is over ~300 lines and most is well under a hundred. That is not
+Nothing here is much over 200 lines and most is well under a hundred. That is not
 tidiness for its own sake: the rule "a module name never appears in composer or
 runtime code" is only checkable if you can read the file that would break it.
 
