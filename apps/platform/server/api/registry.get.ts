@@ -4,7 +4,7 @@ import { registry } from "../../../../layers/base/server-registry";
 import { allowsRole } from "@legal-blocks/manifest";
 
 // The platform has one owner account, which is an admin (see owner() in
-// server/utils/platform.ts). Modules declaring requiredRole are filtered here
+// server/utils/owner.ts). Modules declaring requiredRole are filtered here
 // so the catalogue only advertises what that account may use; higher
 // thresholds hide modules. Seam: resolve a signed-in role here instead of the
 // hardcoded "admin" once the platform gains real accounts.
