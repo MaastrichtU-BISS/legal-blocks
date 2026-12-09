@@ -14,9 +14,9 @@
 // connector piece.
 
 import { computed, ref } from "vue";
-import StepCard from "./StepCard.vue";
-import { heightOf, isAdapter } from "../composables/canvasGeometry";
-import type { Point, Step } from "../composables/usePlatformDraft";
+import StepCard from "../StepCard.vue";
+import { heightOf, isAdapter } from "../../composables/board/canvasGeometry";
+import type { Point, Step } from "../../composables/usePlatformDraft";
 
 export type InputState = "fits" | "via" | "off" | null;
 export type Mark = "picked" | "next" | "off" | null;

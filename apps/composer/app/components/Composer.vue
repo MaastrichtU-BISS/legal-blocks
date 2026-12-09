@@ -9,7 +9,7 @@
 import { computed, onBeforeUnmount, onMounted, provide, ref, toRef } from "vue";
 import ConfigForm from "./ConfigForm.vue";
 import ModulePalette from "./ModulePalette.vue";
-import Board from "./Board.vue";
+import Board from "./board/Board.vue";
 import BlueprintModal from "./BlueprintModal.vue";
 import { usePlatformDraft, type Point } from "../composables/usePlatformDraft";
 import { BLOCK_LOOK, blockLook } from "../composables/blockLook";

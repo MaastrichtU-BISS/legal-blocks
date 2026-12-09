@@ -12,9 +12,9 @@
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import type { Link, Manifest, Registry } from "@legal-blocks/manifest";
-import CanvasView, { type CanvasItem } from "./CanvasView.vue";
-import type { Mark } from "./CanvasBlock.vue";
-import { CARD_W, heightOf } from "../composables/canvasGeometry";
+import CanvasView, { type CanvasItem } from "./board/CanvasView.vue";
+import type { Mark } from "./board/CanvasBlock.vue";
+import { CARD_W, heightOf } from "../composables/board/canvasGeometry";
 import {
   blueprintGraph,
   layoutBlueprint,

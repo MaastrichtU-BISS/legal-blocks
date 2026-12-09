@@ -8,9 +8,9 @@
 import type { Link } from "@legal-blocks/manifest";
 import CanvasBlock, { type InputState, type Mark } from "./CanvasBlock.vue";
 import CanvasLinks from "./CanvasLinks.vue";
-import { inPoint, outPoint } from "../composables/canvasGeometry";
-import type { Lane } from "../composables/blueprint";
-import type { Point, Step } from "../composables/usePlatformDraft";
+import { inPoint, outPoint } from "../../composables/board/canvasGeometry";
+import type { Lane } from "../../composables/blueprint";
+import type { Point, Step } from "../../composables/usePlatformDraft";
 
 export interface CanvasItem {
   step: Step;

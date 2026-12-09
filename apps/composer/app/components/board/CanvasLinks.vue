@@ -8,8 +8,8 @@
 // the pointer.
 
 import type { Link } from "@legal-blocks/manifest";
-import type { Lane } from "../composables/blueprint";
-import type { Point } from "../composables/usePlatformDraft";
+import type { Lane } from "../../composables/blueprint";
+import type { Point } from "../../composables/usePlatformDraft";
 
 const props = defineProps<{
   links: Link[];

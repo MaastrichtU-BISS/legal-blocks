@@ -2,7 +2,7 @@
 // a block and its arrows look the same in both.
 
 import type { Manifest } from "@legal-blocks/manifest";
-import type { Point } from "./usePlatformDraft";
+import type { Point } from "../usePlatformDraft";
 
 /** StepCard is 9.5rem wide; a block 6.5rem tall, an adapter 4rem. */
 export const CARD_W = 152;

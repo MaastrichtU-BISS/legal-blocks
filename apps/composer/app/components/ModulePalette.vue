@@ -18,7 +18,7 @@ import { computed, ref } from "vue";
 import ModuleIcon from "./ModuleIcon.vue";
 import StepCard from "./StepCard.vue";
 import { matchesSearch } from "../composables/blockSearch";
-import { useBoardDrag } from "../composables/useBoardDrag";
+import { useBoardDrag } from "../composables/board/useBoardDrag";
 import type { Manifest } from "@legal-blocks/manifest";
 import type { Step } from "../composables/usePlatformDraft";
 
