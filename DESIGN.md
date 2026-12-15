@@ -89,7 +89,7 @@ components:
 
 **Strategy:** Restrained two-accent. Coral marks the one primary action on a screen, the chosen tab, the chosen step and the pipeline's flow; teal marks interaction (links, hover, focus, secondary actions such as "Add"). Calm, friendly, not loud. Every text pairing meets WCAG AA.
 
-**Light or dark:** Light by default, with an optional dark mode (soft charcoal ground). Toggleable per surface.
+**Light or dark:** Starts from and follows the device preference until the user chooses Light or Dark. A manual choice lasts until the page is reloaded.
 
 - `accent-live` (#E85A4F) soft coral — coral as a line, dot, arrow or border: the chosen step's ring, pipeline arrows. Never a fill under text (white on it is 3.5:1).
 - `primary` / `accent-live-fill` (#C9443A) deeper coral — the fill of primary buttons and the chosen tab, with white text at 4.8:1. Hover: #B93C33.
@@ -99,7 +99,7 @@ components:
 - Neutrals are soft grays; accents are muted but distinct. No yellow.
 - **Block colours** (`--block-1` … `--block-11` in tokens.css): the one exception to the two accents. Each composer block has its own colour, used only for its border, icon and studs, never as a fill under text. Sign-in takes the first; modules the rest in order of their ids. Every one is at least 4.5:1 against the ground in both themes. A chosen or picked block is marked in its own colour (see Node); in the blueprint, blocks that cannot be picked are grey, colour included.
 
-**Dark mode:** optional. Dark uses soft charcoal surfaces (#0F1115 / #1A1D23) with off-white text; accents shift lighter for contrast (coral #F06A5F, teal #2DD4BF, emerald #34D399). Toggle is Light / Dark / System, persisted per browser. Modules keep their own styling.
+**Dark mode:** optional. Dark uses soft charcoal surfaces (#0F1115 / #1A1D23) with off-white text; accents shift lighter for contrast (coral #F06A5F, teal #2DD4BF, emerald #34D399). The Light / Dark toggle temporarily overrides the device preference; the device preference is used again after reload. Modules keep their own styling.
 
 ## Typography
 

@@ -1,78 +1,43 @@
-// Theme preference: "light" | "dark" | "system". Persisted in localStorage.
-// Effective theme resolves "system" via prefers-color-scheme.
+// The device sets the initial theme. A user's choice overrides it until reload.
 
-import { ref, computed, onMounted, onBeforeUnmount } from "vue";
+import { ref } from "vue";
 
-export type ThemePreference = "light" | "dark" | "system";
+export type ThemePreference = "light" | "dark";
 
-const STORAGE_KEY = "legal-blocks:theme";
-const preference = ref<ThemePreference>("system");
-let mediaQuery: MediaQueryList | null = null;
+const preference = ref<ThemePreference>("light");
 let initialized = false;
+let manuallyChosen = false;
 
-function readStored(): ThemePreference {
-  if (typeof window === "undefined") return "system";
-  const v = window.localStorage.getItem(STORAGE_KEY);
-  if (v === "light" || v === "dark" || v === "system") return v;
-  return "system";
-}
-
-function resolveEffective(pref: ThemePreference): "light" | "dark" {
-  if (pref === "light") return "light";
-  if (pref === "dark") return "dark";
-  if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-function apply(pref: ThemePreference) {
+function apply(next: ThemePreference) {
   if (typeof document === "undefined") return;
-  const effective = resolveEffective(pref);
   const root = document.documentElement;
-  root.classList.toggle("dark", effective === "dark");
-  root.setAttribute("data-theme", effective);
-  root.style.colorScheme = effective;
+  root.classList.toggle("dark", next === "dark");
+  root.setAttribute("data-theme", next);
+  root.style.colorScheme = next;
 }
 
 export function useTheme() {
-  const effective = computed(() => resolveEffective(preference.value));
-
   function set(next: ThemePreference) {
+    manuallyChosen = true;
     preference.value = next;
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    }
     apply(next);
   }
 
-  function cycle() {
-    const order: ThemePreference[] = ["light", "dark", "system"];
-    const idx = order.indexOf(preference.value);
-    set(order[(idx + 1) % order.length]!);
-  }
-
-  function handleMediaChange() {
-    if (preference.value === "system") apply(preference.value);
+  function handleMediaChange(event: MediaQueryListEvent) {
+    if (manuallyChosen) return;
+    preference.value = event.matches ? "dark" : "light";
+    apply(preference.value);
   }
 
   function init() {
-    if (initialized) return;
+    if (initialized || typeof window === "undefined") return;
     initialized = true;
-    preference.value = readStored();
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    manuallyChosen = false;
+    preference.value = mediaQuery.matches ? "dark" : "light";
     apply(preference.value);
-    if (typeof window !== "undefined") {
-      mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      mediaQuery.addEventListener("change", handleMediaChange);
-    }
+    mediaQuery.addEventListener("change", handleMediaChange);
   }
 
-  onMounted(() => {
-    // Ensure applied after hydration.
-    init();
-  });
-
-  onBeforeUnmount(() => {
-    // Keep listener for app lifetime; do not remove.
-  });
-
-  return { preference, effective, set, cycle, init };
+  return { preference, set, init };
 }
