@@ -14,7 +14,9 @@
 // listed apart. Above the list, and not scrolling with it: Build from
 // blueprint, the quickest way in, and a search over names, ids and descriptions.
 
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { LightGallery, type LgGalleryItem } from "@lightgallery/vue";
+import Pager from "@lightgallery/vue/plugins/pager";
 import ModuleIcon from "./ModuleIcon.vue";
 import StepCard from "./StepCard.vue";
 import { matchesSearch } from "../composables/blockSearch";
@@ -53,6 +55,73 @@ const groups = computed(() => [
   },
 ]);
 const nothingFound = computed(() => !showSignIn.value && groups.value.every((g) => !g.list.length));
+
+// Preview: one lightbox for the whole list, opened on the block whose button
+// was pressed.
+// Placeholder screenshots for now: swap the paths per block below once each
+// block has its own pictures in public/images.
+const SHOT_1 = "/images/screenshot.png";
+const SHOT_2 = "/images/screenshot(2).png";
+const SHOT_3 = "/images/screenshot(3).png";
+const SHOT_4 = "/images/screenshot(4).png";
+
+/** Each block's preview images, by block id, shown in this order. */
+const PREVIEW_IMAGES: Record<string, string[]> = {
+  "sign-in": [SHOT_1],
+  "legal-annotation-kit": [SHOT_2, SHOT_3],
+  "legal-blocks-full-text": [SHOT_4],
+  "legal-blocks-get-annotations": [SHOT_1, SHOT_2],
+  "vue-fair-publisher": [SHOT_3],
+  "vue-iaa-metrics": [SHOT_4, SHOT_1],
+  "vue-legal-docs-import": [SHOT_2],
+  "vue-legal-docs-visualizer": [SHOT_3, SHOT_4],
+  "vue-legal-ml-builder": [SHOT_1],
+  "vue-legal-project-manager": [SHOT_2, SHOT_3],
+  "vue-legal-query-builder": [SHOT_4],
+  ml: [SHOT_1, SHOT_2],
+};
+/** A block not in the list above. */
+const PREVIEW_FALLBACK = [SHOT_1];
+
+const previewPlugins = [Pager];
+const previewOpen = ref(false);
+const previewIndex = ref(0);
+const previewSlides = ref<LgGalleryItem[]>([]);
+/** The caption: the block's name, its id under it as on the card. */
+const previewCaption = ref({ name: "", id: "" });
+
+function preview(name: string, id: string) {
+  previewCaption.value = { name, id };
+  previewIndex.value = 0; // always open on the first screenshot
+  previewSlides.value = (PREVIEW_IMAGES[id] ?? PREVIEW_FALLBACK).map((src, index) => ({
+    src,
+    alt: `${name}, preview ${index + 1}`,
+    caption: name,
+  }));
+  previewOpen.value = true;
+}
+
+function closeOnEmptySpace(event: MouseEvent) {
+  if (!previewOpen.value || !(event.target instanceof Element)) return;
+
+  const container = event.target.closest(".lg-container");
+  if (!container) return;
+
+  if (event.target.closest(".lg-prev, .lg-next, .lg-close, .lg-counter, .lg-components")) {
+    return;
+  }
+
+  const image = container.querySelector<HTMLImageElement>(".lg-current .lg-image");
+  if (!image) return;
+
+  const { top } = image.getBoundingClientRect();
+  if (event.clientY < top) {
+    previewOpen.value = false;
+  }
+}
+
+onMounted(() => document.addEventListener("click", closeOnEmptySpace));
+onBeforeUnmount(() => document.removeEventListener("click", closeOnEmptySpace));
 
 /** A finger, not a mouse: no drag-and-drop there, so a tap adds. */
 const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
@@ -104,6 +173,17 @@ function ports(m: Manifest): string {
         <StepCard :step="signIn" :selected="false" :removable="false" wide>
           <span v-if="login" class="placed-note">On the board</span>
           <span class="about">{{ SIGN_IN_TEXT }}</span>
+          <button
+            type="button"
+            class="preview"
+            draggable="false"
+            aria-label="Preview Sign-in"
+            @click.stop="preview('Sign-in', 'sign-in')"
+            @keydown.enter.stop
+            @dragstart.prevent.stop
+          >
+            <ModuleIcon name="search" :size="12" /> Preview
+          </button>
         </StepCard>
       </div>
 
@@ -141,11 +221,39 @@ function ports(m: Manifest): string {
               </span>
               <span v-if="ports(m)" class="ports">{{ ports(m) }}</span>
               <span class="about">{{ m.description }}</span>
+              <button
+                type="button"
+                class="preview"
+                draggable="false"
+                :aria-label="`Preview ${m.name}`"
+                @click.stop="preview(m.name, m.id)"
+                @keydown.enter.stop
+                @dragstart.prevent.stop
+              >
+                <ModuleIcon name="search" :size="12" /> Preview
+              </button>
             </StepCard>
           </div>
         </template>
       </template>
     </div>
+
+    <LightGallery
+      v-model:open="previewOpen"
+      v-model:index="previewIndex"
+      :slides="previewSlides"
+      :plugins="previewPlugins"
+      :download="false"
+      :enable-drag="false"
+      :enable-swipe="false"
+      :swipe-to-close="false"
+      :close-on-tap="false"
+    >
+      <template #caption>
+        <span class="preview-name">{{ previewCaption.name }}</span>
+        <span class="preview-id">{{ previewCaption.id }}</span>
+      </template>
+    </LightGallery>
   </section>
 </template>
 
@@ -328,6 +436,102 @@ h2 {
   font-size: 11px;
   font-weight: 400;
   color: var(--muted);
+}
+
+/* A small teal secondary action (DESIGN.md): it opens a lightbox, it does
+   not add the block, so it stops the click from reaching the row. */
+.lb-ui .preview {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--space-xs);
+  padding: 2px 8px;
+  border: 1px solid var(--accent-interactive);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent-interactive);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lb-ui .preview:hover {
+  background: var(--accent-interactive);
+  color: var(--on-accent);
+}
+
+:global(.lg-backdrop) {
+  background-color: rgba(0, 0, 0, 0.55) !important;
+}
+
+.preview:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* The lightbox is teleported to <body>, outside this component, so its
+   caption is styled with :global. */
+/* Screenshots are only looked at: the arrows and dots move between them. No
+   native image drag, and no thumbnail popover over the dots. */
+:global(.lg-outer .lg-image) {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+:global(.lg-outer .lg-pager-thumb-cont) {
+  display: none;
+}
+
+/* A forgiving hit area: an invisible ring around each arrow belongs to the
+   button, so a click near it counts. */
+:global(.lg-outer .lg-prev),
+:global(.lg-outer .lg-next) {
+  background-color: transparent;
+}
+
+:global(.lg-outer .lg-prev),
+:global(.lg-outer .lg-next),
+:global(.lg-outer .lg-close),
+:global(.lg-outer .lg-prev:hover),
+:global(.lg-outer .lg-next:hover),
+:global(.lg-outer .lg-close:hover),
+:global(.lg-outer .lg-prev:focus),
+:global(.lg-outer .lg-next:focus),
+:global(.lg-outer .lg-close:focus),
+:global(.lg-outer .lg-prev:active),
+:global(.lg-outer .lg-next:active),
+:global(.lg-outer .lg-close:active),
+:global(.lg-outer .lg-counter) {
+  color: #fff !important;
+}
+
+:global(.lg-outer .lg-prev::before),
+:global(.lg-outer .lg-next::before) {
+  content: "";
+  position: absolute;
+  inset: -200px -70px;
+}
+
+:global(.lg-outer .lg-prev.disabled::before),
+:global(.lg-outer .lg-next.disabled::before) {
+  display: none;
+}
+
+:global(.preview-name) {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+:global(.preview-id) {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  opacity: 0.75;
 }
 
 .about {

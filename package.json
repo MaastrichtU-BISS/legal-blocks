@@ -31,5 +31,9 @@
     "vue-legal-ml-builder": {
       "legal-annotation-kit": "^1.9.0"
     }
+  },
+  "dependencies": {
+    "@lightgallery/vue": "^3.0.0",
+    "lightgallery": "^3.0.0"
   }
 }

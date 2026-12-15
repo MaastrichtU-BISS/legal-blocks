@@ -12,6 +12,9 @@ export default defineNuxtConfig({
     },
   },
 
+  // The lightbox behind each block's Preview button (ModulePalette.vue).
+  css: ["lightgallery/css/lightgallery.css", "lightgallery/css/lg-pager.css"],
+
   runtimeConfig: {
     // Stamped at build time. See server/utils/images.ts for why the composer
     // writes its own version rather than :latest.
