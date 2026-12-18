@@ -67,7 +67,6 @@ if (typeof window !== "undefined") {
     v-else-if="view === 'projects'"
     @back="go('landing')"
     @docs="go('docs')"
-    @compose="go('compose')"
     @open="(name: string) => { currentProjectName = name; go('compose'); }"
   />
   <Docs
