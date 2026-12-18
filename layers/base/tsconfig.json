@@ -1,5 +1,21 @@
 {
-  // Editor-only: lets VS Code resolve the `@base` / `@registry` aliases in this
-  // layer. Nuxt generates the config when an app runs `nuxi prepare`.
-  "extends": "../../apps/composer/.nuxt/tsconfig.app.json"
+  // For the editor: resolves the `@base` / `@registry` aliases in this layer.
+  // Vite reads it too when it builds an app, so it must not extend anything
+  // under .nuxt: on a clean checkout that does not exist yet.
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "paths": {
+      "@base/*": ["./app/*"],
+      "@registry/*": ["../../registry/*"]
+    }
+  },
+  "include": ["app", "test", "*.ts"]
 }
