@@ -40,7 +40,9 @@ export function searchName(r: KeptRequest): string {
   return r.name || describeSearch(r.request);
 }
 
-export function lastRun(r: KeptRequest): string {
+export function lastRun(r: Partial<KeptRequest>): string {
+  // Switching tabs, the shell briefly renders another tab's row here.
+  if (!r.run_at) return "";
   const date = new Date(r.run_at.replace(" ", "T") + "Z");
   return Number.isNaN(date.getTime()) ? r.run_at : date.toLocaleString();
 }
