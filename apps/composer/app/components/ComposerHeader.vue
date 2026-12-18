@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // The composer's top bar: where to go, what is being built, and Export.
 
+import ModuleIcon from "./ModuleIcon.vue";
+
 defineProps<{ name: string; status: string; canExport: boolean }>();
 defineEmits<{ back: []; docs: []; startOver: []; export: [] }>();
 </script>
@@ -13,11 +15,15 @@ defineEmits<{ back: []; docs: []; startOver: []; export: [] }>();
     </nav>
     <span class="platform-name">{{ name || "Untitled platform" }}</span>
 
-    <button class="start-over" @click="$emit('startOver')">Start over</button>
+    <button class="action start-over" @click="$emit('startOver')">
+      <ModuleIcon name="restart" :size="16" /> Start over
+    </button>
 
     <div class="row">
       <span v-if="status" class="muted">{{ status }}</span>
-      <button class="primary" :disabled="!canExport" @click="$emit('export')">Export platform</button>
+      <button class="action primary" :disabled="!canExport" @click="$emit('export')">
+        <ModuleIcon name="download" :size="16" /> Export platform
+      </button>
     </div>
   </header>
 </template>
@@ -62,6 +68,12 @@ header {
   font-weight: 700;
   font-size: 16px;
   color: var(--ink);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
 }
 
 .start-over {

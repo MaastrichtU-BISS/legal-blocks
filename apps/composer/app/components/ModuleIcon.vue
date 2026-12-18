@@ -1,13 +1,14 @@
 <script setup lang="ts">
-// The pictures behind the manifest's `icon` names.
+// The pictures behind the manifest's `icon` names, and a few for the composer's
+// own buttons.
 //
 // The vocabulary lives here and the choice lives in each manifest, which is the
 // only arrangement that keeps module names out of composer code: this file
 // knows what "upload" looks like, not which module is the uploader.
 //
-// Drawn inline rather than pulled from an icon package. There are six of them,
-// they never change, and a dependency that ships two thousand glyphs to deliver
-// six is a poor trade in a bundle somebody downloads to design one platform.
+// Drawn inline rather than pulled from an icon package. There are a
+// dozen of them, they rarely change, and a dependency that ships two thousand
+// glyphs to deliver those is a poor trade in a bundle somebody downloads to design one platform.
 
 defineProps<{ name?: string; size?: number }>();
 </script>
@@ -29,6 +30,19 @@ defineProps<{ name?: string; size?: number }>();
       <path d="M12 16V4" />
       <path d="m7 9 5-5 5 5" />
       <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+    </template>
+
+    <!-- A file leaving for the person's machine: Export. -->
+    <template v-else-if="name === 'download'">
+      <path d="M12 4v12" />
+      <path d="m7 11 5 5 5-5" />
+      <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+    </template>
+
+    <!-- Back to the beginning: Start over. -->
+    <template v-else-if="name === 'restart'">
+      <path d="M4 4v5h5" />
+      <path d="M4.6 9A8 8 0 1 1 4 12" />
     </template>
 
     <!-- Looking something up somewhere else. -->
