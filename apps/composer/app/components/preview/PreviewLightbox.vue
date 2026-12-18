@@ -8,17 +8,15 @@ import { previewsOf, type Preview } from "../../composables/blockPreviews";
 
 const plugins = [Pager];
 /** Room under the picture, in px. Left to itself the library measures the
-    caption but not the dots below it, and the picture covers the name. */
+    caption but not the dots below it, and the picture covers the title. */
 const CAPTION_HEIGHT = 88;
 const isOpen = ref(false);
 const index = ref(0);
-const blockName = ref("");
 const previews = ref<Preview[]>([]);
-const slides = computed<LgGalleryItem[]>(() => previews.value.map((p) => ({ ...p, caption: blockName.value })));
-const shows = computed(() => previews.value[index.value]?.alt);
+const slides = computed<LgGalleryItem[]>(() => previews.value.map(({ src, title, alt }) => ({ src, alt, caption: title })));
+const current = computed(() => previews.value[index.value]);
 
-function show(id: string, name: string) {
-  blockName.value = name;
+function show(id: string) {
   index.value = 0;
   previews.value = previewsOf(id);
   isOpen.value = true;
@@ -62,8 +60,8 @@ onBeforeUnmount(() => document.removeEventListener("click", closeOnEmptySpace));
     :close-on-tap="false"
   >
     <template #caption>
-      <span class="preview-name">{{ blockName }}</span>
-      <span class="preview-shows">{{ shows }}</span>
+      <span class="preview-title">{{ current?.title }}</span>
+      <span class="preview-shows">{{ current?.alt }}</span>
     </template>
   </LightGallery>
 </template>
@@ -121,7 +119,7 @@ onBeforeUnmount(() => document.removeEventListener("click", closeOnEmptySpace));
   display: none;
 }
 
-:global(.preview-name) {
+:global(.preview-title) {
   display: block;
   font-family: var(--font-body);
   font-size: 16px;

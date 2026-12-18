@@ -108,7 +108,7 @@ function ports(m: Manifest): string {
         <StepCard :step="signIn" :selected="false" :removable="false" wide>
           <span v-if="login" class="placed-note">On the board</span>
           <span class="about">{{ SIGN_IN_TEXT }}</span>
-          <PreviewButton id="sign-in" name="Sign-in" @open="lightbox?.show('sign-in', 'Sign-in')" />
+          <PreviewButton id="sign-in" name="Sign-in" @open="lightbox?.show('sign-in')" />
         </StepCard>
       </div>
 
@@ -146,7 +146,7 @@ function ports(m: Manifest): string {
               </span>
               <span v-if="ports(m)" class="ports">{{ ports(m) }}</span>
               <span class="about">{{ m.description }}</span>
-              <PreviewButton :id="m.id" :name="m.name" @open="lightbox?.show(m.id, m.name)" />
+              <PreviewButton :id="m.id" :name="m.name" @open="lightbox?.show(m.id)" />
             </StepCard>
           </div>
         </template>

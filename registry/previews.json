@@ -1,56 +1,158 @@
 {
   "sign-in": {
-    "sign-in": "People sign in with their email and password.",
-    "create-account": "Someone new creates an account with an email and a password.",
-    "account-menu": "The menu under your email, to change your password or sign out."
+    "sign-in": {
+      "title": "Sign in",
+      "shows": "People sign in with their email and password."
+    },
+    "create-account": {
+      "title": "New account",
+      "shows": "Someone new creates an account with an email and a password."
+    },
+    "account-menu": {
+      "title": "Account menu",
+      "shows": "The menu under your email, to change your password or sign out."
+    }
   },
   "legal-annotation-kit": {
-    "spans": "Passages of a judgment marked as facts, claim or reasoning, with an arrow relating two of them.",
-    "document-tags": "One tag for a whole ruling: granted, rejected or partly granted.",
-    "new-task": "Setting up a task: which documents, which labels and who annotates.",
-    "progress": "How far a task is, for each annotator and each document.",
-    "labels": "The sets of labels to annotate with, each label in its own color."
+    "spans": {
+      "title": "Marked passages",
+      "shows": "Passages of a judgment marked as facts, claim or reasoning, with an arrow relating two of them."
+    },
+    "document-tags": {
+      "title": "Document tags",
+      "shows": "One tag for a whole ruling: granted, rejected or partly granted."
+    },
+    "new-task": {
+      "title": "New task",
+      "shows": "Setting up a task: which documents, which labels and who annotates."
+    },
+    "progress": {
+      "title": "Progress",
+      "shows": "How far a task is, for each annotator and each document."
+    },
+    "labels": {
+      "title": "Labels",
+      "shows": "The sets of labels to annotate with, each label in its own color."
+    }
   },
   "legal-blocks-full-text": {
-    "fetched-texts": "The full text fetched for each judgment a search found, with a note where none was published.",
-    "saved-documents": "The fetched judgments saved under Documents, ready to annotate."
+    "fetched-texts": {
+      "title": "Fetched texts",
+      "shows": "The full text fetched for each judgment a search found, with a note where none was published."
+    },
+    "saved-documents": {
+      "title": "Saved documents",
+      "shows": "The fetched judgments saved under Documents, ready to annotate."
+    }
   },
   "legal-blocks-get-annotations": {
-    "from-tasks": "Turning finished annotations into training data, and choosing which label counts when annotators differ.",
-    "from-documents": "Turning a CSV into training data by choosing which columns hold the text and the label.",
-    "training-data": "The training data made so far, with what a model learns from it and how many rows it has."
+    "from-tasks": {
+      "title": "From tasks",
+      "shows": "Turning finished annotations into training data, and choosing which label counts when annotators differ."
+    },
+    "from-documents": {
+      "title": "From a CSV",
+      "shows": "Turning a CSV into training data by choosing which columns hold the text and the label."
+    },
+    "training-data": {
+      "title": "Training data",
+      "shows": "The training data made so far, with what a model learns from it and how many rows it has."
+    }
   },
   "vue-fair-publisher": {
-    "connect-zenodo": "Each person connects their own Zenodo account with a personal token.",
-    "describe": "Describing the dataset for others: title, description, keywords and license.",
-    "dataset-card": "A drafted card that tells others what the dataset is, to read and approve before publishing.",
-    "check": "A last look at the record and its files before anything is sent to Zenodo.",
-    "publications": "Everything published from the platform, with its DOI and license."
+    "connect-zenodo": {
+      "title": "Connect Zenodo",
+      "shows": "Each person connects their own Zenodo account with a personal token."
+    },
+    "describe": {
+      "title": "Describe",
+      "shows": "Describing the dataset for others: title, description, keywords and license."
+    },
+    "dataset-card": {
+      "title": "Dataset card",
+      "shows": "A drafted card that tells others what the dataset is, to read and approve before publishing."
+    },
+    "check": {
+      "title": "Final check",
+      "shows": "A last look at the record and its files before anything is sent to Zenodo."
+    },
+    "publications": {
+      "title": "Publications",
+      "shows": "Everything published from the platform, with its DOI and license."
+    }
   },
   "vue-iaa-metrics": {
-    "agreement-per-label": "How much the annotators agree on each label, overall and for each pair of them.",
-    "annotations": "Everyone's annotations listed by document, to filter by label, document or annotator."
+    "agreement-per-label": {
+      "title": "Agreement",
+      "shows": "How much the annotators agree on each label, overall and for each pair of them."
+    },
+    "annotations": {
+      "title": "Annotations",
+      "shows": "Everyone's annotations listed by document, to filter by label, document or annotator."
+    }
   },
   "vue-legal-docs-import": {
-    "files-ready": "Two files read and ready to import, under a name you choose.",
-    "csv-column": "Importing a CSV: each row becomes a document, and you choose the column with its text.",
-    "documents": "The imported collections, with how many documents each holds and how many tasks use it."
+    "files-ready": {
+      "title": "Add files",
+      "shows": "Two files read and ready to import, under a name you choose."
+    },
+    "csv-column": {
+      "title": "CSV column",
+      "shows": "Importing a CSV: each row becomes a document, and you choose the column with its text."
+    },
+    "documents": {
+      "title": "Documents",
+      "shows": "The imported collections, with how many documents each holds and how many tasks use it."
+    }
   },
   "vue-legal-docs-visualizer": {
-    "citation-graph": "The cases a search found as a graph: arrows show which case cites which, and colors group related ones.",
-    "table": "The cases a search found as a table you can search, sort and export to CSV."
+    "citation-graph": {
+      "title": "Citation graph",
+      "shows": "The cases a search found as a graph: arrows show which case cites which, and colors group related ones."
+    },
+    "table": {
+      "title": "Table",
+      "shows": "The cases a search found as a table you can search, sort and export to CSV."
+    }
   },
   "vue-legal-ml-builder": {
-    "choose-model": "Choosing the training data, with questions that help you pick a kind of model.",
-    "configure": "Naming the model, next to a drawing that explains how it decides.",
-    "training": "Following the training, from queued to complete.",
-    "scores": "How well the trained model does: its scores, and which labels it mixes up.",
-    "prediction": "Trying the trained model on a new text, with the label it predicts and how sure it is."
+    "choose-model": {
+      "title": "Choose a model",
+      "shows": "Choosing the training data, with questions that help you pick a kind of model."
+    },
+    "configure": {
+      "title": "Name it",
+      "shows": "Naming the model, next to a drawing that explains how it decides."
+    },
+    "training": {
+      "title": "Training",
+      "shows": "Following the training, from queued to complete."
+    },
+    "scores": {
+      "title": "Scores",
+      "shows": "How well the trained model does: its scores, and which labels it mixes up."
+    },
+    "prediction": {
+      "title": "Prediction",
+      "shows": "Trying the trained model on a new text, with the label it predicts and how sure it is."
+    }
   },
   "vue-legal-query-builder": {
-    "guided-start": "The guided search starts with what you want to find, such as similar cases or highly cited ones.",
-    "guided-keywords": "One step of a guided search: adding the keywords to look for.",
-    "free-form": "The free form puts every filter on one page, such as law articles, keywords and case numbers.",
-    "saved-searches": "Past searches are kept, with how many cases each found last time, and can be run again."
+    "guided-start": {
+      "title": "Guided search",
+      "shows": "The guided search starts with what you want to find, such as similar cases or highly cited ones."
+    },
+    "guided-keywords": {
+      "title": "Keywords",
+      "shows": "One step of a guided search: adding the keywords to look for."
+    },
+    "free-form": {
+      "title": "Free form",
+      "shows": "The free form puts every filter on one page, such as law articles, keywords and case numbers."
+    },
+    "saved-searches": {
+      "title": "Saved searches",
+      "shows": "Past searches are kept, with how many cases each found last time, and can be run again."
+    }
   }
 }

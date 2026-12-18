@@ -7,15 +7,21 @@ import shots from "@registry/previews.json";
 
 export interface Preview {
   src: string;
-  /** What the picture shows: its caption, and its text for whoever cannot see it. */
+  /** A few words naming the picture. */
+  title: string;
+  /** What the picture shows: the sentence under its title, and its text for whoever cannot see it. */
   alt: string;
 }
 
-const SHOTS: Record<string, Record<string, string>> = shots;
+const SHOTS: Record<string, Record<string, { title: string; shows: string }>> = shots;
 
 /** A block's screenshots, or none when it has not been photographed. */
 export function previewsOf(id: string): Preview[] {
-  return Object.entries(SHOTS[id] ?? {}).map(([shot, alt]) => ({ src: `/previews/${id}/${shot}.webp`, alt }));
+  return Object.entries(SHOTS[id] ?? {}).map(([shot, { title, shows }]) => ({
+    src: `/previews/${id}/${shot}.webp`,
+    title,
+    alt: shows,
+  }));
 }
 
 export const previewedBlocks = Object.keys(SHOTS);
