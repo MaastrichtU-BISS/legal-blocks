@@ -715,8 +715,10 @@ LEGAL_BLOCKS_IAA_URL=http://localhost:8080 npm run dev:platform
   apps/composer/app/
     components/          Composer (a shell), its header, settings, landing
       board/             the canvas, blocks, links, hints
+      preview/           a block's Preview button and the screenshot lightbox
     composables/
       usePlatformDraft   every rule about what may go in
+      blockPreviews      each block's screenshots, in public/previews/<id>/
       useExport          exporting, and what is still missing
       board/             dragging, connecting, palette drops, Sign-in
       blueprint/         the module graph, picks, and laying a pick out
@@ -900,8 +902,9 @@ annotations really are held in the browser and really are lost on tab close. If
 that bites somebody, the check belongs in `validatePipeline` and applies only to
 a last step consuming `annotated-task@1`.
 
-**The composer does not preview.** To try a platform, export it and run it.
-Preview was a thin overlay mounting the same runtime an export runs, so it proved
+**The composer does not run a preview.** A block's Preview button shows
+screenshots of it; to try a platform, export it and run it. A live preview was a
+thin overlay mounting the same runtime an export runs, so it proved
 little and cost the composer a database, a service registry and a credential path
 it otherwise has no reason to hold.
 
