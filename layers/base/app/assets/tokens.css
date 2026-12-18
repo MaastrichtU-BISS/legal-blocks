@@ -1,5 +1,5 @@
 /* Legal Blocks tokens: every colour, face, radius and space the shell uses.
-   Light on :root, dark on html.dark (set by useTheme). See DESIGN.md. */
+   Light on :root, dark on html.dark (set by followDeviceTheme.ts). See DESIGN.md. */
 
 :root {
   /* Color — friendly coral + teal on clean white */
@@ -77,7 +77,7 @@
   color: var(--ink);
 }
 
-/* Dark theme: applied via .dark on <html> (see useTheme). */
+/* Dark theme: applied via .dark on <html> (see followDeviceTheme.ts). */
 html.dark {
   --ground: #0F1115;
   --surface: #1A1D23;

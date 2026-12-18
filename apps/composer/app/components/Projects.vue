@@ -6,7 +6,6 @@
 // this a server-backed list.
 
 import { onMounted, ref } from "vue";
-import ThemeToggle from "@base/components/ThemeToggle.vue";
 import SquareLockMark from "./SquareLockMark.vue";
 
 interface Project {
@@ -106,7 +105,6 @@ onMounted(load);
         Legal Blocks
       </span>
       <nav class="page-nav">
-        <ThemeToggle />
         <button class="nav-link" @click="emit('back')">Home</button>
         <button class="nav-link" @click="emit('docs')">Docs</button>
         <a class="github-link" href="https://github.com/MaastrichtU-BISS/legal-blocks" target="_blank" rel="noreferrer" aria-label="GitHub">

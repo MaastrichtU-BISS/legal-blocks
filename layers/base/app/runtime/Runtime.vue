@@ -6,7 +6,6 @@
 // the same code for every platform the composer can produce.
 
 import { computed, ref, watch } from "vue";
-import ThemeToggle from "@base/components/ThemeToggle.vue";
 import PlatformWorkspace from "../workspace/PlatformWorkspace.vue";
 import ActingAs from "./ActingAs.vue";
 import TestModeBanner from "./TestModeBanner.vue";
@@ -78,7 +77,6 @@ const env = computed<ResolveEnv>(() => ({
       <strong>{{ pipeline.name }}</strong>
       <ActingAs v-if="testMode" v-model="annotator" :users="users" @added="added" />
 
-      <ThemeToggle />
       <slot name="account" />
     </header>
     <TestModeBanner v-if="testMode" />

@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { followDeviceTheme } from "./followDeviceTheme";
 
 // The shared layer: everything both apps need, and nothing either one owns.
 //
@@ -29,8 +30,7 @@ export default defineNuxtConfig({
     head: {
       script: [
         {
-          innerHTML:
-            "(function(){try{var d=window.matchMedia('(prefers-color-scheme: dark)').matches;var r=document.documentElement;r.classList.toggle('dark',d);r.setAttribute('data-theme',d?'dark':'light');r.style.colorScheme=d?'dark':'light';}catch(e){}})();",
+          innerHTML: `(${followDeviceTheme})()`,
           tagPosition: "head",
         },
       ],

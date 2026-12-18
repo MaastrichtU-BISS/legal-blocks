@@ -1,8 +1,6 @@
 <script setup lang="ts">
 // The composer's top bar: where to go, what is being built, and Export.
 
-import ThemeToggle from "@base/components/ThemeToggle.vue";
-
 defineProps<{ name: string; status: string; canExport: boolean }>();
 defineEmits<{ back: []; docs: []; startOver: []; export: [] }>();
 </script>
@@ -20,7 +18,6 @@ defineEmits<{ back: []; docs: []; startOver: []; export: [] }>();
     <div class="row">
       <span v-if="status" class="muted">{{ status }}</span>
       <button class="primary" :disabled="!canExport" @click="$emit('export')">Export platform</button>
-      <ThemeToggle />
     </div>
   </header>
 </template>
