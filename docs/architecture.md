@@ -720,6 +720,7 @@ LEGAL_BLOCKS_IAA_URL=http://localhost:8080 npm run dev:platform
       usePlatformDraft   every rule about what may go in
       blockPreviews      each block's screenshots, in public/previews/<id>/
       useExport          exporting, and what is still missing
+      projects/          the projects in this browser, each with its board
       board/             dragging, connecting, palette drops, Sign-in
       blueprint/         the module graph, picks, and laying a pick out
   apps/platform/server/  api/ is the data API; utils/ one subject a file
