@@ -725,6 +725,7 @@ LEGAL_BLOCKS_IAA_URL=http://localhost:8080 npm run dev:platform
       blueprint/         the module graph, picks, and laying a pick out
   apps/platform/server/  api/ is the data API; utils/ one subject a file
   registry/              module manifests + index.ts
+                         previews.json: what each screenshot shows
 ```
 
 Nothing here is much over 200 lines and most is well under a hundred. That is not
