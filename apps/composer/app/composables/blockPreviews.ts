@@ -7,7 +7,7 @@ import shots from "@registry/previews.json";
 
 export interface Preview {
   src: string;
-  /** What the picture shows, for whoever cannot see it. */
+  /** What the picture shows: its caption, and its text for whoever cannot see it. */
   alt: string;
 }
 

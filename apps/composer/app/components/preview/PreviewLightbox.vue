@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // One lightbox for every block: show() opens it on a block's first screenshot.
 
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { LightGallery, type LgGalleryItem } from "@lightgallery/vue";
 import Pager from "@lightgallery/vue/plugins/pager";
-import { previewsOf } from "../../composables/blockPreviews";
+import { previewsOf, type Preview } from "../../composables/blockPreviews";
 
 const plugins = [Pager];
 /** Room under the picture, in px. Left to itself the library measures the
@@ -12,14 +12,15 @@ const plugins = [Pager];
 const CAPTION_HEIGHT = 88;
 const isOpen = ref(false);
 const index = ref(0);
-const slides = ref<LgGalleryItem[]>([]);
-/** The caption: the block's name, its id under it as on the card. */
-const block = ref({ id: "", name: "" });
+const blockName = ref("");
+const previews = ref<Preview[]>([]);
+const slides = computed<LgGalleryItem[]>(() => previews.value.map((p) => ({ ...p, caption: blockName.value })));
+const shows = computed(() => previews.value[index.value]?.alt);
 
 function show(id: string, name: string) {
-  block.value = { id, name };
+  blockName.value = name;
   index.value = 0;
-  slides.value = previewsOf(id).map(({ src, alt }) => ({ src, alt, caption: name }));
+  previews.value = previewsOf(id);
   isOpen.value = true;
 }
 defineExpose({ show });
@@ -61,8 +62,8 @@ onBeforeUnmount(() => document.removeEventListener("click", closeOnEmptySpace));
     :close-on-tap="false"
   >
     <template #caption>
-      <span class="preview-name">{{ block.name }}</span>
-      <span class="preview-id">{{ block.id }}</span>
+      <span class="preview-name">{{ blockName }}</span>
+      <span class="preview-shows">{{ shows }}</span>
     </template>
   </LightGallery>
 </template>
@@ -127,11 +128,11 @@ onBeforeUnmount(() => document.removeEventListener("click", closeOnEmptySpace));
   font-weight: 600;
 }
 
-:global(.preview-id) {
+:global(.preview-shows) {
   display: block;
   margin-top: 2px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  opacity: 0.75;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.4;
 }
 </style>
