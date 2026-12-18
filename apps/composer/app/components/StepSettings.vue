@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// The chosen block's settings: its name, then whatever its manifest asks for,
-// without the settings its other choices have ruled out (the template picker
-// only in guided mode, say).
+// The chosen block's settings: whatever its manifest asks for, without the
+// settings its other choices have ruled out (the template picker only in guided
+// mode, say).
 
 import { computed } from "vue";
 import { fieldShown } from "@legal-blocks/manifest";
@@ -21,10 +21,6 @@ const fields = computed(() => {
   <section class="settings">
     <h2>Settings</h2>
     <template v-if="step?.manifest">
-      <label class="field">
-        <span>Step name</span>
-        <input v-model="step.node.label" />
-      </label>
       <!-- ConfigForm says so itself when there is nothing to show. -->
       <ConfigForm
         :fields="fields"
@@ -57,20 +53,6 @@ h2 {
   color: var(--muted);
   margin: 0 0 var(--space-md, 0.8rem);
   font-weight: 600;
-}
-
-.field {
-  display: block;
-  margin-bottom: var(--space-md, 0.9rem);
-}
-
-.field span {
-  display: block;
-  margin-bottom: var(--space-xs, 0.25rem);
-  font-weight: 600;
-  font-family: var(--font-body);
-  font-size: 13px;
-  color: var(--muted);
 }
 
 .small {

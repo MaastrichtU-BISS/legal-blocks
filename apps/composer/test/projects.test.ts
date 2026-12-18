@@ -13,6 +13,7 @@ import {
   saveBoard,
   type SavedBoard,
 } from "../app/composables/projects/store";
+import { withStandardNames } from "../app/composables/projects/standardNames";
 import { useSavedBoard } from "../app/composables/projects/useSavedBoard";
 
 const KEY = "legal-blocks:projects";
@@ -97,6 +98,12 @@ describe("the open board", () => {
     expect(findProject(id)?.board?.pipeline.nodes[0]?.config).toEqual({ mode: "guided" });
     expect(stored.get(KEY)).not.toContain("my-token");
     expect(pipeline.value.nodes[0]?.config?.[token]).toBe("my-token");
+  });
+
+  it("puts blocks renamed in the past back under their own names", () => {
+    const { pipeline } = board("vue-legal-query-builder", "not-a-module");
+    for (const node of pipeline.nodes) node.label = "Find cases";
+    expect(withStandardNames(pipeline, reg).nodes.map((n) => n.label)).toEqual(["Search documents", "Find cases"]);
   });
 
   it("says so when it could not be saved", async () => {

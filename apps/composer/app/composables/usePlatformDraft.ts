@@ -10,6 +10,7 @@ import type { Link, Manifest, Node, Pipeline, Registry } from "@legal-blocks/man
 import { adaptersBetween, linkFits, notReady } from "@legal-blocks/manifest";
 import { configWithDefaults } from "@base/types";
 import type { Project } from "./projects/store";
+import { withStandardNames } from "./projects/standardNames";
 
 const blank = (): Pipeline => ({ version: 1, name: "", nodes: [], links: [] });
 
@@ -33,7 +34,10 @@ const MARGIN = 40;
 
 export function usePlatformDraft(registry: Ref<Registry>, project: Project) {
   /** The project list is where a design is named, so that name wins. */
-  const pipeline = ref<Pipeline>({ ...(project.board?.pipeline ?? blank()), name: project.name });
+  const pipeline = ref<Pipeline>({
+    ...withStandardNames(project.board?.pipeline ?? blank(), registry.value),
+    name: project.name,
+  });
   const selected = ref<string | null>(null);
   const problem = ref("");
   /** Sign-in's place on the board. It is a block on the board, not a module. */
