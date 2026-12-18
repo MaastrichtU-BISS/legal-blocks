@@ -1,20 +1,22 @@
 <script setup lang="ts">
 // Project management: a simple hub for the platforms you are designing.
 //
-// Projects live in the browser for now (localStorage). Each one wraps a
-// platform draft; opening one loads it into the composer. Accounts would make
+// Projects live in the browser for now (composables/projects/store.ts), each
+// with its board, which the composer keeps as it changes. Accounts would make
 // this a server-backed list.
 
 import { onMounted, ref } from "vue";
 import SquareLockMark from "./SquareLockMark.vue";
+import {
+  createProject,
+  importProjects,
+  listProjects,
+  removeProject,
+  renameProject,
+  type Project,
+} from "../composables/projects/store";
 
-interface Project {
-  id: string;
-  name: string;
-  updatedAt: number;
-}
-
-const emit = defineEmits<{ open: [name: string]; back: []; docs: [] }>();
+const emit = defineEmits<{ open: [id: string]; back: []; docs: [] }>();
 
 const projects = ref<Project[]>([]);
 const newName = ref("");
@@ -24,33 +26,13 @@ const importInput = ref<HTMLInputElement | null>(null);
 const editing = ref<string | null>(null);
 const editName = ref("");
 
-const STORAGE_KEY = "legal-blocks:projects";
-
-function load() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    projects.value = raw ? JSON.parse(raw) : [];
-  } catch {
-    projects.value = [];
-  }
-}
-
-function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(projects.value));
-}
-
 function create() {
-  const name = newName.value.trim() || `Untitled ${projects.value.length + 1}`;
-  const p: Project = { id: `p${Date.now()}`, name, updatedAt: Date.now() };
-  projects.value.unshift(p);
-  save();
+  projects.value = createProject(newName.value);
   newName.value = "";
 }
 
 function remove(id: string) {
-  if (!confirm("Delete this project?")) return;
-  projects.value = projects.value.filter((p) => p.id !== id);
-  save();
+  if (confirm("Delete this project and its board?")) projects.value = removeProject(id);
 }
 
 function startEdit(p: Project) {
@@ -59,15 +41,14 @@ function startEdit(p: Project) {
 }
 
 function commitEdit(id: string) {
-  const p = projects.value.find((x) => x.id === id);
-  if (p && editName.value.trim()) p.name = editName.value.trim();
-  p && (p.updatedAt = Date.now());
+  // Enter closes the field, and closing it blurs it: the second call is done.
+  if (editing.value !== id) return;
   editing.value = null;
-  save();
+  projects.value = renameProject(id, editName.value);
 }
 
 function exportAll() {
-  const blob = new Blob([JSON.stringify(projects.value, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(listProjects(), null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -76,25 +57,19 @@ function exportAll() {
   URL.revokeObjectURL(url);
 }
 
-function importFile(e: Event) {
+async function importFile(e: Event) {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
   input.value = "";
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(String(reader.result)) as Project[];
-      projects.value = [...parsed, ...projects.value];
-      save();
-    } catch {
-      alert("Not a valid projects file.");
-    }
-  };
-  reader.readAsText(file);
+  try {
+    projects.value = importProjects(await file.text());
+  } catch {
+    alert("Not a valid projects file.");
+  }
 }
 
-onMounted(load);
+onMounted(() => (projects.value = listProjects()));
 </script>
 
 <template>
@@ -117,7 +92,7 @@ onMounted(load);
       <section class="hero">
         <h1>Your projects</h1>
         <p class="lede">Create, rename, and open the platforms you are designing.
-          Each project wraps a draft you can pick up where you left off.</p>
+          Each one keeps its board in this browser, so you can pick up where you left off.</p>
       </section>
 
       <section class="create-row">
@@ -153,7 +128,7 @@ onMounted(load);
           <div class="project-actions">
             <button class="ghost" @click="startEdit(p)">Rename</button>
             <button class="ghost danger" @click="remove(p.id)">Delete</button>
-            <button class="primary" @click="emit('open', p.name)">Open</button>
+            <button class="primary" @click="emit('open', p.id)">Open</button>
           </div>
         </div>
       </section>

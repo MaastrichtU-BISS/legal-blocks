@@ -11,6 +11,8 @@ import type { Link, Manifest, Registry } from "@legal-blocks/manifest";
 import { BLOCK_LOOK, blockLook } from "../composables/blockLook";
 import { useExport } from "../composables/useExport";
 import { useKeys } from "../composables/useKeys";
+import type { Project } from "../composables/projects/store";
+import { useSavedBoard } from "../composables/projects/useSavedBoard";
 import { usePlatformDraft, type Point } from "../composables/usePlatformDraft";
 import BlueprintModal from "./BlueprintModal.vue";
 import Board from "./board/Board.vue";
@@ -19,15 +21,15 @@ import ExportProblems from "./ExportProblems.vue";
 import ModulePalette from "./ModulePalette.vue";
 import StepSettings from "./StepSettings.vue";
 
-const props = defineProps<{ registry: Registry; initialName?: string }>();
+const props = defineProps<{ registry: Registry; project: Project }>();
 const emit = defineEmits<{ back: []; docs: [] }>();
 
 const look = computed(() => blockLook(props.registry));
 provide(BLOCK_LOOK, { colourOf: (id) => look.value.colourOf(id), studsOf: (t) => look.value.studsOf(t) });
 
-const draft = usePlatformDraft(toRef(props, "registry"));
+const draft = usePlatformDraft(toRef(props, "registry"), props.project);
 const { pipeline, selected, problem, steps, links, signInAt, missing } = draft;
-if (props.initialName) pipeline.value.name = props.initialName;
+const { saveProblem } = useSavedBoard(props.project.id, pipeline, signInAt, props.registry);
 
 const exporting = useExport(pipeline, missing, problem);
 
@@ -74,7 +76,7 @@ useKeys((e) => {
       @start-over="draft.startOver"
       @export="exporting.run"
     />
-    <ExportProblems :problem="problem" :missing="exporting.showMissing.value ? missing : []" />
+    <ExportProblems :problem="saveProblem || problem" :missing="exporting.showMissing.value ? missing : []" />
 
     <div class="columns">
       <ModulePalette

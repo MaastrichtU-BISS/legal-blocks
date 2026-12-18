@@ -9,12 +9,14 @@ import Docs from "./components/Docs.vue";
 import Projects from "./components/Projects.vue";
 import { getRegistry } from "@base/api";
 import type { Registry } from "@legal-blocks/manifest";
+import { findProject, type Project } from "./composables/projects/store";
 
 const registry = ref<Registry | null>(null);
 const error = ref("");
 type View = "landing" | "docs" | "projects" | "compose";
 const view = ref<View>("landing");
-const currentProjectName = ref("");
+/** The project open in the composer. The address names it, so a reload finds it again. */
+const project = ref<Project>();
 
 getRegistry()
   .then((reg) => {
@@ -45,9 +47,26 @@ function go(v: View) {
   }
 }
 
+function open(id: string) {
+  project.value = findProject(id);
+  if (!project.value) return go("projects");
+  view.value = "compose";
+  window.history.pushState({ view: "compose" }, "", `${pathFor.compose}?project=${encodeURIComponent(id)}`);
+}
+
 function syncFromLocation() {
   const v = viewFor[window.location.pathname];
-  if (v) view.value = v;
+  if (!v) return;
+  if (v === "compose") {
+    project.value = findProject(new URLSearchParams(window.location.search).get("project") ?? "");
+    // A board that belongs to no project would be lost on leaving.
+    if (!project.value) {
+      window.history.replaceState({ view: "projects" }, "", pathFor.projects);
+      view.value = "projects";
+      return;
+    }
+  }
+  view.value = v;
 }
 
 if (typeof window !== "undefined") {
@@ -67,7 +86,7 @@ if (typeof window !== "undefined") {
     v-else-if="view === 'projects'"
     @back="go('landing')"
     @docs="go('docs')"
-    @open="(name: string) => { currentProjectName = name; go('compose'); }"
+    @open="open"
   />
   <Docs
     v-else-if="view === 'docs'"
@@ -75,9 +94,10 @@ if (typeof window !== "undefined") {
     @compose="go('projects')"
   />
   <Composer
-    v-else-if="view === 'compose' && registry"
+    v-else-if="view === 'compose' && registry && project"
+    :key="project.id"
     :registry="registry"
-    :initial-name="currentProjectName"
+    :project="project"
     @back="go('projects')"
     @docs="go('docs')"
   />

@@ -115,15 +115,17 @@ function describeJson(value: unknown): string {
       <p v-if="fileProblems[field.key]" class="error help">{{ fileProblems[field.key] }}</p>
     </div>
 
-    <input
-      v-else-if="field.type === 'secret'"
-      :id="field.key"
-      type="password"
-      autocomplete="off"
-      spellcheck="false"
-      :value="String(modelValue[field.key] ?? '')"
-      @input="set(modelValue, field.key, ($event.target as HTMLInputElement).value)"
-    />
+    <template v-else-if="field.type === 'secret'">
+      <input
+        :id="field.key"
+        type="password"
+        autocomplete="off"
+        spellcheck="false"
+        :value="String(modelValue[field.key] ?? '')"
+        @input="set(modelValue, field.key, ($event.target as HTMLInputElement).value)"
+      />
+      <p class="muted help">Goes into the export, but is not kept with the project.</p>
+    </template>
 
     <input
       v-else

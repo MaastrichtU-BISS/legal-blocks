@@ -9,6 +9,7 @@ import { computed, ref, type Ref } from "vue";
 import type { Link, Manifest, Node, Pipeline, Registry } from "@legal-blocks/manifest";
 import { adaptersBetween, linkFits, notReady } from "@legal-blocks/manifest";
 import { configWithDefaults } from "@base/types";
+import type { Project } from "./projects/store";
 
 const blank = (): Pipeline => ({ version: 1, name: "", nodes: [], links: [] });
 
@@ -30,12 +31,13 @@ const FOOT_H = 124;
 const ROW_Y = 120;
 const MARGIN = 40;
 
-export function usePlatformDraft(registry: Ref<Registry>) {
-  const pipeline = ref<Pipeline>(blank());
+export function usePlatformDraft(registry: Ref<Registry>, project: Project) {
+  /** The project list is where a design is named, so that name wins. */
+  const pipeline = ref<Pipeline>({ ...(project.board?.pipeline ?? blank()), name: project.name });
   const selected = ref<string | null>(null);
   const problem = ref("");
   /** Sign-in's place on the board. It is a block on the board, not a module. */
-  const signInAt = ref<Point>({ x: MARGIN, y: MARGIN });
+  const signInAt = ref<Point>(project.board?.signInAt ?? { x: MARGIN, y: MARGIN });
 
   const links = computed<Link[]>(() => pipeline.value.links ?? []);
 
@@ -173,8 +175,9 @@ export function usePlatformDraft(registry: Ref<Registry>) {
   }
 
   function startOver() {
-    if (pipeline.value.nodes.length > 0 && !confirm("Start over? This clears what you have built.")) return;
-    pipeline.value = blank();
+    const built = pipeline.value.nodes.length > 0 || pipeline.value.login;
+    if (built && !confirm("Start over? This clears what you have built.")) return;
+    pipeline.value = { ...blank(), name: pipeline.value.name };
     selected.value = null;
     problem.value = "";
   }
