@@ -7,7 +7,7 @@ html .lb-module .ldi .ldi-link {
 }
 
 html .lb-module .ldi .ldi-button {
-  background: var(--accent-live-fill);
+  background: var(--accent-interactive);
   color: var(--on-accent);
 }
 

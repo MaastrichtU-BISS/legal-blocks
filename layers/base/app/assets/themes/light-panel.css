@@ -21,7 +21,7 @@ html.dark .lb-module :is(.legal-docs-form, .legal-doc-visualizer) {
   --rule: #E5E7EB;
   --on-accent: #FFFFFF;
   --accent-interactive: #0F766E;
-  --accent-live-fill: #C9443A;
+  --accent-interactive-hover: #115E59;
   --field-edge: #858C97;
   --disabled-fill: #E5E7EB;
   --disabled-ink: #4B5563;

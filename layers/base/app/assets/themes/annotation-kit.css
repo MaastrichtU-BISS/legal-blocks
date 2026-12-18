@@ -30,6 +30,12 @@ html .lb-module .confirm-modal__btn--confirm {
   color: var(--on-accent);
 }
 
+/* Not done yet is no danger: the package draws this badge in its error red. */
+html .lb-module .lak-annotator .badge--pending {
+  background: var(--muted);
+  color: var(--ground);
+}
+
 html.dark .lb-module .lak-annotator {
   --lak-star-empty: var(--rule);
 }

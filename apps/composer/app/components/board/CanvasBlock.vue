@@ -5,8 +5,8 @@
 // board (editable) the card is dragged to move it, the dots connect it (click
 // one then the other, or press on the output and let go on an input), and
 // while a connection is being drawn the input dot says whether it would take
-// what is coming: teal when it fits, a dashed coral ring when it would through
-// an adapter, faded when not. In the blueprint (not editable) the dots only
+// what is coming: filled when it fits, a dashed ring when it would through an
+// adapter, faded when not. In the blueprint (not editable) the dots only
 // show, and a click picks the block; its mark says whether it is picked, can
 // be picked next, or not.
 //
@@ -208,7 +208,7 @@ button.port:hover,
 
 .port.in.via {
   border-style: dashed;
-  border-color: var(--accent-live);
+  border-color: var(--accent-interactive);
 }
 
 .port.in.off {
@@ -233,7 +233,7 @@ button.port:hover,
   height: 1.3rem;
   padding: 0 0.3rem;
   border-radius: var(--radius-full);
-  background: var(--accent-live-fill);
+  background: var(--accent-interactive);
   color: var(--on-accent);
   font-size: 0.75rem;
   font-family: var(--font-mono);
@@ -245,7 +245,7 @@ button.port:hover,
   top: calc(100% + 4px);
   font-size: 11px;
   font-family: var(--font-mono);
-  color: var(--accent-live);
+  color: var(--accent-interactive);
   white-space: nowrap;
 }
 </style>

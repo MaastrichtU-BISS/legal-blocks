@@ -13,8 +13,8 @@ withDefaults(defineProps<{ size?: number }>(), {
     aria-hidden="true"
     focusable="false"
   >
-    <!-- Coral L and teal J tetrominoes form the square-lock silhouette. -->
-    <g fill="#E85A4F">
+    <!-- A light L and a dark J tetromino form the square-lock silhouette. -->
+    <g fill="#2DD4BF">
       <rect x="0" y="0" width="20" height="20" />
       <rect x="0" y="20" width="20" height="20" />
       <rect x="0" y="40" width="20" height="20" />

@@ -176,8 +176,7 @@ function ports(m: Manifest): string {
   border-bottom: 1px solid var(--rule);
 }
 
-/* The way in: a teal call to action (DESIGN.md's secondary action), with the
-   one coral button on the screen left to Export. */
+/* The way in: outlined, so that Export stays the one filled button. */
 .lb-ui .blueprint {
   display: flex;
   align-items: center;
@@ -186,16 +185,16 @@ function ports(m: Manifest): string {
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--accent-interactive);
   border-radius: var(--radius-sm);
-  background: var(--accent-interactive);
-  color: var(--on-accent);
+  background: color-mix(in srgb, var(--accent-interactive) 8%, var(--ground));
+  color: var(--accent-interactive);
   text-align: left;
   box-shadow: 0 1px 2px var(--shadow-soft);
 }
 
 .lb-ui .blueprint:hover:not(:disabled) {
   border-color: var(--accent-interactive);
-  background: color-mix(in srgb, var(--accent-interactive) 88%, var(--ink));
-  color: var(--on-accent);
+  background: color-mix(in srgb, var(--accent-interactive) 16%, var(--ground));
+  color: var(--accent-interactive);
 }
 
 .blueprint strong {
@@ -208,7 +207,7 @@ function ports(m: Manifest): string {
   display: block;
   font-size: 12px;
   font-weight: 400;
-  opacity: 0.9;
+  color: var(--ink);
 }
 
 .search {

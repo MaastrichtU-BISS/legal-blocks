@@ -75,15 +75,15 @@ body {
 }
 
 .lb-ui button.primary {
-  background: var(--accent-live-fill);
-  border-color: var(--accent-live-fill);
+  background: var(--accent-interactive);
+  border-color: var(--accent-interactive);
   color: var(--on-accent);
-  box-shadow: 0 2px 8px var(--shadow-live);
+  box-shadow: 0 2px 8px var(--shadow-accent);
 }
 
 .lb-ui button.primary:hover:not(:disabled) {
-  background: var(--accent-live-fill-hover);
-  border-color: var(--accent-live-fill-hover);
+  background: var(--accent-interactive-hover);
+  border-color: var(--accent-interactive-hover);
   color: var(--on-accent);
 }
 
@@ -227,7 +227,7 @@ body {
   width: 8px;
   height: 8px;
   border-radius: var(--radius-full);
-  background: var(--accent-live);
+  background: var(--accent-interactive);
   animation: lb-pulse 1.4s ease-in-out infinite;
   margin-right: var(--space-xs);
 }
@@ -255,8 +255,8 @@ body {
 }
 
 .lb-node.active {
-  border-color: var(--accent-live);
-  box-shadow: 0 0 0 1px var(--accent-live);
+  border-color: var(--accent-interactive);
+  box-shadow: 0 0 0 1px var(--accent-interactive);
 }
 
 .lb-node-title {
@@ -285,7 +285,7 @@ body {
   width: 8px;
   height: 8px;
   border-radius: var(--radius-full);
-  background: var(--accent-live);
+  background: var(--accent-interactive);
   left: 0;
   animation: lb-flow 1.6s linear infinite;
 }

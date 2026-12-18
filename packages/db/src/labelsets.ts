@@ -10,17 +10,7 @@ import type { Handle } from "./db.js";
 import { transaction } from "./db.js";
 import { parseJSON } from "./json.js";
 import type { Label } from "./model.js";
-
-const PALETTE = [
-  "#2563eb",
-  "#dc2626",
-  "#059669",
-  "#d97706",
-  "#7c3aed",
-  "#0891b2",
-  "#db2777",
-  "#65a30d",
-] as const;
+import { PALETTE } from "./palette.js";
 
 
 /** One row of the labelsets tab. */

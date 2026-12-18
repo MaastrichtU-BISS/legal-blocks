@@ -2,18 +2,7 @@ import type { Handle } from "../db.js";
 import { NotFoundError, transaction } from "../db.js";
 import { parseList } from "../json.js";
 import type { Document, Label, Task, TaskConfig } from "../model.js";
-
-/** Supplies label colours when the settings give only names. */
-const PALETTE = [
-  "#2563eb",
-  "#dc2626",
-  "#059669",
-  "#d97706",
-  "#7c3aed",
-  "#0891b2",
-  "#db2777",
-  "#65a30d",
-] as const;
+import { PALETTE } from "../palette.js";
 
 /** A dataset's documents in name order. */
 export function datasetDocuments(db: Handle, datasetId: number): Document[] {

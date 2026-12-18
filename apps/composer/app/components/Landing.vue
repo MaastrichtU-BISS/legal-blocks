@@ -4,8 +4,8 @@
 // composer stays a tool and this stays a page.
 //
 // The hero shows the composer itself (public/composer-pipeline.png: the board
-// and settings of /compose at 1200px, 2x, with Import documents, Annotate and
-// Agreement metrics joined and Annotate chosen), not a drawing of it.
+// and settings of /compose at 1400px, 2x, with Sign-in, Import documents,
+// Annotate and Agreement metrics placed and Annotate chosen), not a drawing of it.
 // Recapture it when the composer's look changes.
 
 import SquareLockMark from "./SquareLockMark.vue";
@@ -46,8 +46,8 @@ const emit = defineEmits<{ start: []; docs: [] }>();
         <figure class="product">
           <img
             src="/composer-pipeline.png"
-            width="880"
-            height="600"
+            width="1076"
+            height="480"
             alt="The composer with three steps joined: Import documents, Annotate and Agreement metrics, with the Annotate step's settings open."
           />
         </figure>
@@ -218,8 +218,8 @@ const emit = defineEmits<{ start: []; docs: [] }>();
 }
 
 button.primary {
-  background: var(--accent-live-fill);
-  border: 1px solid var(--accent-live-fill);
+  background: var(--accent-interactive);
+  border: 1px solid var(--accent-interactive);
   color: var(--on-accent);
   font-family: var(--font-display);
   font-weight: 700;
@@ -227,13 +227,13 @@ button.primary {
   padding: 12px 28px;
   border-radius: var(--radius-sm, 8px);
   cursor: pointer;
-  box-shadow: 0 2px 8px var(--shadow-live);
+  box-shadow: 0 2px 8px var(--shadow-accent);
   transition: background-color 120ms ease-out, transform 120ms ease-out;
 }
 
 button.primary:hover {
-  background: var(--accent-live-fill-hover);
-  border-color: var(--accent-live-fill-hover);
+  background: var(--accent-interactive-hover);
+  border-color: var(--accent-interactive-hover);
 }
 
 button.primary:active {
@@ -328,9 +328,9 @@ button.primary:focus-visible,
   flex-shrink: 0;
   width: 40px;
   height: 40px;
-  border: 1px solid var(--accent-live-fill);
+  border: 1px solid var(--accent-interactive);
   border-radius: var(--radius-full, 9999px);
-  background: var(--accent-live-fill);
+  background: var(--accent-interactive);
   color: var(--on-accent);
   font-family: var(--font-display);
   font-weight: 700;

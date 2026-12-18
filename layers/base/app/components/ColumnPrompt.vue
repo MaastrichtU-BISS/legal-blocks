@@ -105,12 +105,12 @@ fieldset {
 }
 
 .option.on {
-  border-color: var(--accent-live);
-  box-shadow: 0 0 0 1px var(--accent-live);
+  border-color: var(--accent-interactive);
+  box-shadow: 0 0 0 1px var(--accent-interactive);
 }
 
 .option input {
-  accent-color: var(--accent-live-fill);
+  accent-color: var(--accent-interactive);
 }
 
 .name {
