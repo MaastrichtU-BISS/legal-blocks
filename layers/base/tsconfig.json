@@ -1,0 +1,5 @@
+{
+  // Editor-only: lets VS Code resolve the `@base` / `@registry` aliases in this
+  // layer. Nuxt generates the config when an app runs `nuxi prepare`.
+  "extends": "../../apps/composer/.nuxt/tsconfig.app.json"
+}
